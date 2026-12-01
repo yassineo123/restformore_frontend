@@ -27,8 +27,7 @@ export function IntroScreen({ theme, onBack, onLater, onNext }: { theme: AppThem
     >
       <Page theme={theme} header={
         <View style={{ minHeight: Math.max(245, Math.min(height * 0.35, 300)), backgroundColor: theme.skyBottom }}>
-          <Landscape theme={theme.dark ? colors.dark : colors.light} sunrise/>
-          <AmbientParticles theme={theme}/>
+          <Landscape theme={theme.dark ? colors.dark : colors.light} sunrise skyContent={<AmbientParticles theme={theme}/>}/>
           <Header theme={theme} title="Een paar vragen." onBack={onBack} transparent minimumHeight={190}/>
         </View>
       }>
