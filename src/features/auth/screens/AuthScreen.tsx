@@ -32,13 +32,14 @@ export function AuthScreen({ mode, theme, onBack, onSwitch }: Props) {
   const insets = useSafeAreaInsets()
   const { fontScale } = useWindowDimensions()
   const screenHeight = Dimensions.get('screen').height
+  const registerFieldHeight = screenHeight < 600 ? 52 : screenHeight < 740 ? 56 : 64
   const heroHeight = register
     ? Math.max(Math.min(screenHeight * 0.29, 250), insets.top + 80 + 64 * fontScale)
     : Math.max(220, Math.min(screenHeight * 0.39, 340), insets.top + 140 * fontScale)
   const labelStyle = [styles.label, register && styles.registerLabel, { color: theme.ink }]
   const passwordLabelStyle = [labelStyle, styles.passwordLabel, register && styles.registerPasswordLabel]
-  const inputBoxStyle = [styles.inputBox, register && styles.registerInputBox, { backgroundColor: theme.card }]
-  const inputStyle = [styles.input, register && styles.registerInput, { color: theme.ink }]
+  const inputBoxStyle = [styles.inputBox, register && { minHeight: registerFieldHeight }, { backgroundColor: theme.card }]
+  const inputStyle = [styles.input, register && styles.registerInput, register && { minHeight: registerFieldHeight - 2 }, { color: theme.ink }]
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmation, setConfirmation] = useState('')
@@ -119,6 +120,7 @@ export function AuthScreen({ mode, theme, onBack, onSwitch }: Props) {
         <Text style={[styles.title, { color: theme.ink }]}>{register ? 'Registreren' : 'Login'}</Text><Text style={[styles.subtitle, register && styles.registerSubtitle, { color: theme.ink }]}>{register ? 'Maak een account aan.' : 'Welkom terug.'}</Text>
       </View></View>
       <View style={[styles.sheet, register && styles.registerSheet, { backgroundColor: theme.surface, paddingBottom: Math.max(insets.bottom, register ? 8 : 24) }]}>
+        <View>
         <Text style={labelStyle}>E-mailadres</Text>
         <View style={[inputBoxStyle, { borderColor: showEmailError ? theme.error : theme.border }]}>
           <TextInput
@@ -139,6 +141,8 @@ export function AuthScreen({ mode, theme, onBack, onSwitch }: Props) {
           />
         </View>
         <FieldError message="Vul een geldig e-mailadres in." visible={showEmailError} color={theme.error} compact={register}/>
+        </View>
+        <View>
         <Text style={passwordLabelStyle}>Wachtwoord</Text>
         <View style={[inputBoxStyle, { borderColor: showPasswordError ? theme.error : theme.border }]}>
           <TextInput
@@ -161,7 +165,8 @@ export function AuthScreen({ mode, theme, onBack, onSwitch }: Props) {
           <Pressable accessibilityRole="button" accessibilityLabel={visible ? 'Verberg wachtwoord' : 'Toon wachtwoord'} onPress={() => setVisible(!visible)} hitSlop={12} style={styles.eye}><Svg width={23} height={23} viewBox="0 0 24 24"><Path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z" stroke={theme.muted} strokeWidth={1.8} fill="none"/><Circle cx={12} cy={12} r={2.6} stroke={theme.muted} strokeWidth={1.8} fill="none"/>{visible && <Path d="M4 4l16 16" stroke={theme.muted} strokeWidth={1.8}/>}</Svg></Pressable>
         </View>
         <FieldError message={register ? 'Gebruik minimaal 8 tekens.' : 'Vul je wachtwoord in.'} visible={showPasswordError} color={theme.error} compact={register}/>
-        {register && <><Text style={passwordLabelStyle}>Herhaal wachtwoord</Text>
+        </View>
+        {register && <View><Text style={passwordLabelStyle}>Herhaal wachtwoord</Text>
           <View style={[inputBoxStyle, { borderColor: showConfirmationError ? theme.error : theme.border }]}>
             <TextInput
               ref={confirmationRef}
@@ -189,11 +194,13 @@ export function AuthScreen({ mode, theme, onBack, onSwitch }: Props) {
             alternateMessage={confirmation ? undefined : 'Herhaal je wachtwoord.'}
             compact
           />
-        </>}
+        </View>}
+        <View>
         {!register && <Pressable accessibilityRole="button" onPress={() => setNotice('Wachtwoord herstellen is nog niet beschikbaar.')} style={styles.forgot}><Text style={[styles.forgotText, { color: theme.ink }]}>Wachtwoord vergeten?</Text></Pressable>}
         {notice !== '' && <Text accessibilityRole="alert" style={[styles.notice, { color: theme.ink, backgroundColor: '#F6E0CD' }]}>{notice}</Text>}
         <View style={{ marginTop: register ? 8 : 18 }}><PrimaryButton title="Verder" theme={theme} onPress={submit}/></View>
         <Pressable accessibilityRole="button" onPress={onSwitch} style={[styles.switch, register && styles.registerSwitch]}><Text style={{ color: theme.muted, textAlign: 'center', fontSize: 14 }}>{register ? 'Heb je al een account? ' : 'Nog geen account? '}<Text style={{ color: theme.ink, fontWeight: '700' }}>{register ? 'Log in' : 'Registreer'}</Text></Text></Pressable>
+        </View>
       </View>
     </ScrollView>
   </KeyboardAvoidingView>
@@ -212,10 +219,9 @@ const styles = StyleSheet.create({
   forgot: { alignSelf: 'flex-end', minHeight: 44, justifyContent: 'center' }, forgotText: { fontSize: 12, fontWeight: '700' }, notice: { padding: 12, borderRadius: 12, marginTop: 18, lineHeight: 19, fontSize: 13 }, switch: { paddingVertical: 32 },
   registerBack: { marginBottom: 6 },
   registerSubtitle: { marginTop: 4 },
-  registerSheet: { paddingTop: 12 },
-  registerLabel: { marginBottom: 4 },
+  registerSheet: { paddingTop: 16, justifyContent: 'space-between' },
+  registerLabel: { fontSize: 14, marginBottom: 6 },
   registerPasswordLabel: { marginTop: 4 },
-  registerInputBox: { minHeight: 48 },
-  registerInput: { minHeight: 44, paddingVertical: 10 },
+  registerInput: { fontSize: 16, paddingVertical: 12 },
   registerSwitch: { minHeight: 44, paddingVertical: 6, justifyContent: 'center' },
 })

@@ -44,6 +44,8 @@ Dit document beschrijft geïmplementeerde functionaliteiten. Als een functionali
 - **Compactere kop van Notificaties:** de kop is verkleind en neemt de hoogte van Routine niet meer over, zodat de meldingen dichter onder de titel beginnen. ‘Alles gelezen’ blijft naast de titel staan. Thuis en Profiel blijven onderling op gelijke hoogte uitgelijnd.
 - **Invoervelden bij Gegevens aanpassen:** het actieve naam-, e-mail- of wachtwoordveld schuift automatisch boven het toetsenbord in beeld, ook wanneer je met ‘Volgende’ naar een ander veld gaat of het toetsenbord de beschikbare ruimte verkleint. Op iOS gebruikt het formulier toetsenbordinsets; op Android past de beschikbare hoogte zich aan. ‘Gereed’ sluit het toetsenbord en bij succesvol opslaan wordt het eveneens gesloten.
 
+- **Ruimere registratievelden:** de invoervelden bij registratie zijn vergroot en schalen met de schermhoogte: compacter op kleine telefoons en ruimer op grotere telefoons. De labels en invoertekst zijn ook iets groter. De resterende hoogte wordt verdeeld tussen de drie veldgroepen en de knoppen, zodat er onderaan minder ongebruikte ruimte is en ‘Verder’ en ‘Log in’ bij standaardtekstgrootte op gangbare telefoons in beeld blijven. Bij grote tekst of het toetsenbord kan het formulier nog scrollen. De gereserveerde ruimte voor foutmeldingen blijft aanwezig.
+
 ## Webvoorbeeld
 
 - **Voorbeeldpagina:** de aanwezige React/Vite-startpagina toont afbeeldingen en links naar documentatie en communitypagina's van React en Vite.
