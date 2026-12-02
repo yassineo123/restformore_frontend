@@ -1,33 +1,75 @@
 import React, { useState } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
-import { Button, Chip, Field, Header, Notice, Page, Toggle, ui } from '../../../shared/components/AppUI'
-import { appChoices, validatePlan, type PlanDraft } from '../../../shared/models/app'
+import { Keyboard, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { Button, Field, Header, Page, Toggle, ui } from '../../../shared/components/AppUI'
+import { validatePlan, type PlanDraft } from '../../../shared/models/app'
 import type { AppTheme } from '../../../shared/theme/appTheme'
+import { AppSelectionField } from '../components/AppSelectionField'
 import { TimeField } from '../components/TimeField'
 
+const weekdays = [{ day: 1, label: 'ma' }, { day: 2, label: 'di' }, { day: 3, label: 'wo' }, { day: 4, label: 'do' }, { day: 5, label: 'vr' }, { day: 6, label: 'za' }, { day: 0, label: 'zo' }]
+
 export function NewPlanScreen({ theme, onBack, onSave, initialApps }: { theme: AppTheme; onBack: () => void; onSave: (plan: PlanDraft) => void; initialApps: string[] }) {
+  const { height } = useWindowDimensions()
+  const insets = useSafeAreaInsets()
+  const availableHeight = height - insets.top - insets.bottom
+  const sectionGap = availableHeight < 680 ? 8 : 16
+  const headerHeight = Math.min(180, Math.max(100, 100 + (availableHeight - 548) * 0.45))
   const [name, setName] = useState('')
   const [days, setDays] = useState([1, 2, 3, 4, 5])
   const [start, setStart] = useState('22:00')
   const [end, setEnd] = useState('06:00')
   const [apps, setApps] = useState(initialApps)
-  const [more, setMore] = useState(false)
   const [reminder, setReminder] = useState(true)
   const [error, setError] = useState('')
   const save = () => {
-    const draft = { name: name.trim(), days, start: start.trim(), end: end.trim(), apps, reminder }
+    Keyboard.dismiss()
+    const draft = { name: name.trim(), days, start, end, apps, reminder }
     const problem = validatePlan(draft)
     if (problem) { setError(problem); return }
     onSave(draft)
   }
-  return <Page theme={theme} header={<Header theme={theme} particles title="Nieuw plan" onBack={onBack}/> }>
-    <Field theme={theme} label="Naam van je plan" placeholder="Bijvoorbeeld Avondrust" value={name} onChangeText={setName} maxLength={80}/>
-    <View style={ui.section}><Text style={[ui.label, { color: theme.ink }]}>Dagen</Text><View style={styles.days}>{[{ day: 1, label: 'ma' }, { day: 2, label: 'di' }, { day: 3, label: 'wo' }, { day: 4, label: 'do' }, { day: 5, label: 'vr' }, { day: 6, label: 'za' }, { day: 0, label: 'zo' }].map(item => <Chip key={item.day} theme={theme} label={item.label} compact selected={days.includes(item.day)} onPress={() => setDays(current => current.includes(item.day) ? current.filter(day => day !== item.day) : [...current, item.day])}/>)}</View></View>
-    <View style={ui.section}><Text style={[ui.label, { color: theme.ink }]}>Tijd</Text><View style={styles.times}><View style={styles.time}><TimeField theme={theme} label="Van" value={start} onChange={setStart}/></View><View style={styles.time}><TimeField theme={theme} label="Tot" value={end} onChange={setEnd}/></View></View></View>
-    <View style={ui.section}><Text style={[ui.label, { color: theme.ink }]}>Apps blokkeren</Text><View style={styles.chips}>{appChoices.slice(0, more ? undefined : 4).map(app => <Chip key={app} theme={theme} label={app} selected={apps.includes(app)} onPress={() => setApps(current => current.includes(app) ? current.filter(value => value !== app) : [...current, app])}/>)}<Chip theme={theme} label={more ? '− Minder' : '+ Meer'} selected={false} onPress={() => setMore(!more)}/></View><Text style={[styles.hint, { color: theme.muted }]}>Je selectie wordt in dit plan bewaard. Appblokkering is nog niet gekoppeld.</Text></View>
-    <View style={[styles.reminder, { borderColor: theme.border, backgroundColor: theme.card }]}><Toggle theme={theme} label="Herinner me 30 minuten vooraf" value={reminder} onChange={setReminder}/></View>
-    {error !== '' && <Notice theme={theme}>{error}</Notice>}
-    <View style={ui.spacer}/><Button theme={theme} title="Plan opslaan" onPress={save}/>
+  return <Page
+    theme={theme}
+    compact
+    header={<Header theme={theme} compact minimumHeight={headerHeight} particles title="Nieuw plan" onBack={onBack}/>}
+    contentStyle={{ gap: sectionGap, justifyContent: 'space-between' }}
+    footer={<>
+      <View style={styles.errorSpace}>{error !== '' && <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.error, { color: theme.error }]}>{error}</Text>}</View>
+      <Button theme={theme} title="Plan opslaan" onPress={save}/>
+    </>}
+  >
+    <Field theme={theme} compact label="Naam van je plan" placeholder="Bijvoorbeeld Avondrust" value={name} onChangeText={value => { setName(value); setError('') }} maxLength={80} returnKeyType="done" onSubmitEditing={() => Keyboard.dismiss()}/>
+    <View>
+      <Text style={[ui.label, styles.label, { color: theme.ink }]}>Dagen</Text>
+      <View style={styles.days}>{weekdays.map(item => {
+        const selected = days.includes(item.day)
+        return <Pressable key={item.day} accessibilityRole="checkbox" accessibilityLabel={item.label} accessibilityState={{ checked: selected }} onPress={() => { setDays(current => current.includes(item.day) ? current.filter(day => day !== item.day) : [...current, item.day]); setError('') }} style={({ pressed }) => [styles.day, { backgroundColor: selected ? theme.primary : 'transparent', borderColor: theme.border, opacity: pressed ? 0.7 : 1 }]}>
+          <Text style={{ color: selected ? theme.primaryText : theme.ink, fontSize: 14, fontWeight: '700', textAlign: 'center' }}>{item.label}</Text>
+        </Pressable>
+      })}</View>
+    </View>
+    <View>
+      <Text style={[ui.label, styles.label, { color: theme.ink }]}>Tijd</Text>
+      <View style={styles.times}>
+        <View style={styles.time}><TimeField theme={theme} label="Van" value={start} onChange={value => { setStart(value); setError('') }}/></View>
+        <View style={styles.time}><TimeField theme={theme} label="Tot" value={end} onChange={value => { setEnd(value); setError('') }}/></View>
+      </View>
+    </View>
+    <AppSelectionField theme={theme} value={apps} onChange={setApps}/>
+    <View style={[styles.reminder, { borderColor: theme.divider, backgroundColor: theme.card }]}>
+      <Toggle theme={theme} compact label="Herinner me 30 minuten vooraf" value={reminder} onChange={setReminder}/>
+    </View>
   </Page>
 }
-const styles = StyleSheet.create({ days: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 }, times: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 }, time: { flex: 1, minWidth: 125 }, chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 }, hint: { fontSize: 12, lineHeight: 18, marginTop: 10 }, reminder: { borderWidth: 1, borderRadius: 23, paddingHorizontal: 18, marginTop: 24 } })
+
+const styles = StyleSheet.create({
+  label: { marginBottom: 4 },
+  days: { flexDirection: 'row', gap: 4 },
+  day: { flex: 1, minHeight: 44, borderWidth: 1.5, borderRadius: 16, paddingHorizontal: 2, paddingVertical: 10, alignItems: 'center', justifyContent: 'center' },
+  times: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  time: { flex: 1, minWidth: 120 },
+  reminder: { borderWidth: 1, borderRadius: 18, paddingHorizontal: 14 },
+  errorSpace: { minHeight: 32, marginBottom: 4, justifyContent: 'center' },
+  error: { fontSize: 13, lineHeight: 16 },
+})

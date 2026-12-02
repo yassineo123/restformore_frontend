@@ -23,7 +23,7 @@ function Sky({ theme }: { theme: AppTheme }) {
   </Svg></View>
 }
 
-export function Page({ theme, header, children, contentStyle }: PropsWithChildren<{ theme: AppTheme; header: React.ReactNode; contentStyle?: StyleProp<ViewStyle> }>) {
+export function Page({ theme, header, children, contentStyle, compact = false, footer }: PropsWithChildren<{ theme: AppTheme; header: React.ReactNode; contentStyle?: StyleProp<ViewStyle>; compact?: boolean; footer?: React.ReactNode }>) {
   const insets = useSafeAreaInsets()
   const tabPage = useContext(TabPageContext)
   const inTabPager = tabPage !== undefined
@@ -34,21 +34,22 @@ export function Page({ theme, header, children, contentStyle }: PropsWithChildre
       {tabPage ? <View style={{ minHeight: tabPage.headerHeight }}>
         <View onLayout={event => tabPage.reportHeaderHeight(event.nativeEvent.layout.height)}>{header}</View>
       </View> : header}
-      <View style={[styles.sheet, { backgroundColor: theme.surface, paddingLeft: 22 + insets.left, paddingRight: 22 + insets.right, paddingBottom: inTabPager ? 22 : Math.max(insets.bottom, 24) }]}><View style={[styles.content, contentStyle]}>{children}</View></View>
+      <View style={[styles.sheet, compact && { paddingTop: 12 }, { backgroundColor: theme.surface, paddingLeft: (compact ? 16 : 22) + insets.left, paddingRight: (compact ? 16 : 22) + insets.right, paddingBottom: footer ? 8 : inTabPager ? 22 : Math.max(insets.bottom, 24) }]}><View style={[styles.content, contentStyle]}>{children}</View></View>
     </ScrollView>
+    {footer && <View style={{ backgroundColor: theme.surface, paddingLeft: (compact ? 16 : 22) + insets.left, paddingRight: (compact ? 16 : 22) + insets.right, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 12) }}><View style={[styles.content, { flexGrow: 0 }]}>{footer}</View></View>}
   </KeyboardAvoidingView>
 }
 
-export function Header({ theme, title, eyebrow, onBack, children, tall = false, transparent = false, minimumHeight, particles = false }: PropsWithChildren<{ theme: AppTheme; title?: string; eyebrow?: string; onBack?: () => void; tall?: boolean; transparent?: boolean; minimumHeight?: number; particles?: boolean }>) {
+export function Header({ theme, title, eyebrow, onBack, children, tall = false, transparent = false, minimumHeight, particles = false, compact = false }: PropsWithChildren<{ theme: AppTheme; title?: string; eyebrow?: string; onBack?: () => void; tall?: boolean; transparent?: boolean; minimumHeight?: number; particles?: boolean; compact?: boolean }>) {
   const insets = useSafeAreaInsets()
   const inTabPager = useContext(TabPageContext) !== undefined
-  return <View style={{ paddingTop: insets.top + 18, paddingBottom: 46, minHeight: (minimumHeight ?? (tall ? 340 : 205)) + insets.top }}>
+  return <View style={{ paddingTop: insets.top + (compact ? 8 : 18), paddingBottom: compact ? 36 : 46, minHeight: minimumHeight !== undefined ? minimumHeight + insets.top : compact ? undefined : (tall ? 340 : 205) + insets.top, justifyContent: compact ? 'center' : undefined }}>
     {!inTabPager && !transparent && <Sky theme={theme}/>}
     {particles && <AmbientParticles theme={theme}/>}
-    <View style={[styles.headerContent, { paddingLeft: 28 + insets.left, paddingRight: 28 + insets.right }]}>
-      {onBack && <Pressable accessibilityRole="button" accessibilityLabel="Terug" onPress={onBack} style={[styles.back, { backgroundColor: theme.backButton }]}><ChevronLeft size={26} color={theme.ink}/></Pressable>}
+    <View style={[styles.headerContent, compact && { flexDirection: 'row', alignItems: 'center', gap: 12 }, { paddingLeft: (compact ? 16 : 28) + insets.left, paddingRight: (compact ? 16 : 28) + insets.right }]}>
+      {onBack && <Pressable accessibilityRole="button" accessibilityLabel="Terug" onPress={onBack} style={[styles.back, compact && { marginBottom: 0 }, { backgroundColor: theme.backButton }]}><ChevronLeft size={26} color={theme.ink}/></Pressable>}
       {eyebrow && <Text style={{ color: theme.ink, fontSize: 14, marginBottom: 8, marginTop: onBack ? 0 : 18 }}>{eyebrow}</Text>}
-      {title && <Text accessibilityRole="header" style={[ui.title, { color: theme.ink }]}>{title}</Text>}
+      {title && <Text accessibilityRole="header" style={[ui.title, compact && { flex: 1, fontSize: 34 }, { color: theme.ink }]}>{title}</Text>}
       {children}
     </View>
   </View>
@@ -88,12 +89,12 @@ export function MenuRow({ theme, title, value, onPress, icon: Icon, last = false
   </Pressable>
 }
 
-export function Field({ theme, label, error, trailing, inlineLabel = false, ...props }: TextInputProps & { theme: AppTheme; label: string; error?: string; trailing?: React.ReactNode; inlineLabel?: boolean }) {
-  return <View>{!inlineLabel && <Text style={[ui.label, { color: theme.ink }]}>{label}</Text>}<View style={[styles.field, { backgroundColor: theme.card, borderColor: error ? theme.error : theme.divider }]}>{inlineLabel && <Text style={{ color: theme.muted, fontSize: 14, marginRight: 8 }}>{label}</Text>}<TextInput {...props} accessibilityLabel={label} placeholderTextColor={theme.muted} style={[styles.input, { color: theme.ink }, inlineLabel && { textAlign: 'right', fontWeight: '700' }, props.multiline && { minHeight: 150, textAlignVertical: 'top' }, props.style]}/>{trailing}</View>{error && <Text accessibilityRole="alert" style={{ color: theme.error, fontSize: 13, marginTop: 6 }}>{error}</Text>}</View>
+export function Field({ theme, label, error, trailing, inlineLabel = false, compact = false, ...props }: TextInputProps & { theme: AppTheme; label: string; error?: string; trailing?: React.ReactNode; inlineLabel?: boolean; compact?: boolean }) {
+  return <View>{!inlineLabel && <Text style={[ui.label, compact && { marginBottom: 4 }, { color: theme.ink }]}>{label}</Text>}<View style={[styles.field, compact && { paddingHorizontal: 14 }, { backgroundColor: theme.card, borderColor: error ? theme.error : theme.divider }]}>{inlineLabel && <Text style={{ color: theme.muted, fontSize: 14, marginRight: 8 }}>{label}</Text>}<TextInput {...props} accessibilityLabel={label} placeholderTextColor={theme.muted} style={[styles.input, compact && { minHeight: 44, paddingVertical: 10 }, { color: theme.ink }, inlineLabel && { textAlign: 'right', fontWeight: '700' }, props.multiline && { minHeight: 150, textAlignVertical: 'top' }, props.style]}/>{trailing}</View>{error && <Text accessibilityRole="alert" style={{ color: theme.error, fontSize: 13, marginTop: 6 }}>{error}</Text>}</View>
 }
 
-export function Toggle({ theme, label, value, onChange, subtitle }: { theme: AppTheme; label: string; value: boolean; onChange: (value: boolean) => void; subtitle?: string }) {
-  return <View style={[styles.toggle, { borderColor: theme.divider }]}><View style={{ flex: 1 }}><Text style={{ color: theme.ink, fontSize: 15, fontWeight: '700' }}>{label}</Text>{subtitle && <Text style={{ color: theme.muted, fontSize: 13, lineHeight: 19, marginTop: 4 }}>{subtitle}</Text>}</View><Switch accessibilityLabel={label} value={value} onValueChange={onChange} trackColor={{ false: theme.divider, true: theme.primary }} thumbColor={theme.surface}/></View>
+export function Toggle({ theme, label, value, onChange, subtitle, compact = false }: { theme: AppTheme; label: string; value: boolean; onChange: (value: boolean) => void; subtitle?: string; compact?: boolean }) {
+  return <View style={[styles.toggle, compact && { minHeight: 56, paddingVertical: 8 }, { borderColor: theme.divider }]}><View style={{ flex: 1 }}><Text style={{ color: theme.ink, fontSize: compact ? 14 : 15, fontWeight: '700' }}>{label}</Text>{subtitle && <Text style={{ color: theme.muted, fontSize: 13, lineHeight: 19, marginTop: 4 }}>{subtitle}</Text>}</View><Switch accessibilityLabel={label} value={value} onValueChange={onChange} trackColor={{ false: theme.divider, true: theme.primary }} thumbColor={theme.surface}/></View>
 }
 
 export function Chip({ theme, label, selected, onPress, compact = false }: { theme: AppTheme; label: string; selected: boolean; onPress: () => void; compact?: boolean }) {

@@ -73,7 +73,7 @@ export function TimeField({ theme, label, value, onChange }: { theme: AppTheme; 
 }
 
 const styles = StyleSheet.create({
-  field: { minHeight: 58, borderWidth: 1, borderRadius: 21, paddingHorizontal: 20, paddingVertical: 16, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  field: { minHeight: 44, borderWidth: 1, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 10, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   overlay: { flex: 1, backgroundColor: '#00000080', alignItems: 'center', justifyContent: 'center', padding: 24 },
   dialog: { width: '100%', maxWidth: 360, borderRadius: 24, padding: 20 },
   picker: { width: '100%' },

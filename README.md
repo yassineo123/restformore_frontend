@@ -34,6 +34,24 @@ Open op het welkomstscherm **Bekijk het hoofdscherm**. De onderste navigatie ver
 
 De schermen zijn uitgewerkt als React Native-componenten op basis van de ontwerpen in [src/assets](./src/assets). Plannen, profielwijzigingen, antwoorden en voorkeuren blijven alleen tijdens de huidige app-sessie bewaard. Accountdiensten, appblokkering, NFC, systeemherinneringen en feedback versturen zijn nog niet gekoppeld.
 
+## Apps van de telefoon kiezen
+
+In **Nieuw plan → Apps blokkeren** en bij de appvoorkeur in **Instellingen** opent de appkiezer. Expo Go bevat de lokale native module niet en toont daarom duidelijk gemarkeerde voorbeeldapps. Voor de echte telefoonapps is een eigen app-build nodig:
+
+```sh
+npx expo run:android
+# Op macOS, met een aangesloten iPhone en ingestelde signing:
+npx expo run:ios --device
+```
+
+Expo vraagt bij de eerste build om een Android-package of iOS-bundle-ID. De lokale module in [modules/restformore-device-apps](./modules/restformore-device-apps) wordt automatisch gekoppeld. Je hebt voor Android de Android SDK nodig en voor iOS Xcode en een geschikte signingconfiguratie.
+
+Android toont de startbare apps in het huidige telefoonprofiel, met zoeken en selectie. Optionele **Gebruikstoegang** maakt sorteren op gebruik gedurende de afgelopen zeven kalenderdagen mogelijk; zonder deze toegang is de lijst alfabetisch. De app leest geen apps in andere werk- of gebruikersprofielen uit.
+
+iOS opent de Family Activity Picker na toestemming voor Schermtijd. Het Family Controls-entitlement staat in [app.json](./app.json); Apple bepaalt welke apps, categorieën en websites in de systeemkiezer verschijnen en in welke volgorde. Voor distributie moet Apple het entitlement goedkeuren. Zie [Apples entitlementdocumentatie](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.developer.family-controls) en [Expo over eigen native code](https://docs.expo.dev/workflow/customizing/).
+
+De native koppeling is nog niet op een fysieke telefoon getest. Appselecties blijven binnen de huidige sessie bewaard; daadwerkelijk apps blokkeren is nog niet gekoppeld.
+
 ## Controleren
 
 Gebruik Node.js 24 voor de controles:

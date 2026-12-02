@@ -22,6 +22,7 @@ import { colors } from './src/shared/theme/colors'
 import type { Appearance } from './src/shared/theme/appTheme'
 import { useAppTheme } from './src/shared/theme/useAppTheme'
 import { tabOrder, type Plan, type Profile, type Route, type Tab } from './src/shared/models/app'
+import { deviceApps } from './src/shared/services/deviceApps'
 
 type Screen = 'welcome' | 'login' | 'register' | 'app'
 export default function App() {
@@ -36,7 +37,7 @@ export default function App() {
   const [profile, setProfile] = useState<Profile>({ name: 'Yassine', email: 'yassine@voorbeeld.com' })
   const [notifications, setNotifications] = useState(true)
   const [read, setRead] = useState<string[]>([])
-  const [selectedApps, setSelectedApps] = useState(['Instagram', 'TikTok', 'YouTube'])
+  const [selectedApps, setSelectedApps] = useState<string[]>(() => deviceApps ? [] : ['Instagram', 'TikTok', 'YouTube'])
   const [answers, setAnswers] = useState<number[]>([])
   const [routineQuestionsOpen, setRoutineQuestionsOpen] = useState(false)
   const [questionnaireCompleted, setQuestionnaireCompleted] = useState(false)

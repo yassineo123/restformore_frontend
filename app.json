@@ -6,6 +6,11 @@
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "icon": "./src/assets/images/app-icon.png",
+    "ios": {
+      "entitlements": {
+        "com.apple.developer.family-controls": true
+      }
+    },
     "plugins": [
       "@react-native-community/datetimepicker"
     ]
