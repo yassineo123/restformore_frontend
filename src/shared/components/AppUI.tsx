@@ -28,13 +28,14 @@ export function Page({ theme, header, children, contentStyle, compact = false, f
   const tabPage = useContext(TabPageContext)
   const inTabPager = tabPage !== undefined
   const backgroundColor = inTabPager ? 'transparent' : theme.surface
+  const sheetPadding = inTabPager ? 12 : compact ? 16 : 22
   return <KeyboardAvoidingView style={{ flex: 1, backgroundColor }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
     {!inTabPager && <StatusBar barStyle={theme.dark ? 'light-content' : 'dark-content'}/>}
     <ScrollView style={{ backgroundColor }} nestedScrollEnabled={inTabPager} directionalLockEnabled={inTabPager} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, backgroundColor }} bounces={false}>
       {tabPage ? <View style={{ minHeight: tabPage.headerHeight }}>
         <View onLayout={event => tabPage.reportHeaderHeight(event.nativeEvent.layout.height)}>{header}</View>
       </View> : header}
-      <View style={[styles.sheet, compact && { paddingTop: 12 }, { backgroundColor: theme.surface, paddingLeft: (compact ? 16 : 22) + insets.left, paddingRight: (compact ? 16 : 22) + insets.right, paddingBottom: footer ? 8 : inTabPager ? 22 : Math.max(insets.bottom, 24) }]}><View style={[styles.content, contentStyle]}>{children}</View></View>
+      <View style={[styles.sheet, inTabPager && styles.tabSheet, compact && { paddingTop: 12 }, { backgroundColor: theme.surface, paddingLeft: sheetPadding + insets.left, paddingRight: sheetPadding + insets.right, paddingBottom: footer ? 8 : inTabPager ? 22 : Math.max(insets.bottom, 24) }]}><View style={[styles.content, contentStyle]}>{children}</View></View>
     </ScrollView>
     {footer && <View style={{ backgroundColor: theme.surface, paddingLeft: (compact ? 16 : 22) + insets.left, paddingRight: (compact ? 16 : 22) + insets.right, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 12) }}><View style={[styles.content, { flexGrow: 0 }]}>{footer}</View></View>}
   </KeyboardAvoidingView>
@@ -106,6 +107,7 @@ export function Notice({ theme, children }: PropsWithChildren<{ theme: AppTheme 
 }
 
 const styles = StyleSheet.create({
+  tabSheet: { marginHorizontal: 10 },
   sheet: { flexGrow: 1, marginTop: -24, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 28 }, content: { width: '100%', maxWidth: 560, alignSelf: 'center', flexGrow: 1 }, headerContent: { width: '100%', maxWidth: 616, alignSelf: 'center' }, back: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginBottom: 18 },
   nav: { flexDirection: 'row', width: '100%', maxWidth: 604, alignSelf: 'center' }, tab: { flex: 1, minHeight: 72, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 }, navIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginBottom: 3 },
   button: { minHeight: 56, borderRadius: 32, borderWidth: 1.5, paddingVertical: 14, paddingHorizontal: 24, alignItems: 'center', justifyContent: 'center' }, card: { borderWidth: 1, borderRadius: 26, paddingHorizontal: 18 }, menu: { minHeight: 60, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }, menuIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' }, field: { borderWidth: 1, borderRadius: 21, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20 }, input: { flex: 1, minWidth: 0, minHeight: 56, paddingVertical: 16, fontSize: 15, lineHeight: 22 }, toggle: { minHeight: 64, paddingVertical: 12, flexDirection: 'row', gap: 12, alignItems: 'center' }, chip: { minHeight: 44, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 24, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },

@@ -33,6 +33,8 @@ Dit document beschrijft geïmplementeerde functionaliteiten. Als een functionali
 
 - **Witte appkiezer:** het venster ‘Apps blokkeren’ heeft een witte achtergrond met donkere tekst en contrasterende selectie- en actieknoppen, ook wanneer de rest van de app in nachtmodus staat. De native iOS-appkiezer opent hiervoor in lichte weergave.
 
+- **Ruimte tussen de achtergrondkaarten van hoofdschermen:** de afgeronde inhoudspanelen van Thuis, Routine, Meldingen en Profiel zijn aan beide zijkanten 10 punten smaller gemaakt. Daardoor blijft bij het horizontaal swipen 20 punten ruimte tussen aangrenzende panelen. De binnenruimte is aangepast zodat de inhoud dezelfde breedte behoudt. Dit geldt ook voor de intro- en vragenlijststappen binnen Routine.
+
 ## Webvoorbeeld
 
 - **Voorbeeldpagina:** de aanwezige React/Vite-startpagina toont afbeeldingen en links naar documentatie en communitypagina's van React en Vite.
