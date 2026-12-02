@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react'
-import { BackHandler, StatusBar, Text, useColorScheme, View } from 'react-native'
+import { BackHandler, Keyboard, StatusBar, useColorScheme, View } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { AuthScreen } from './src/features/auth/screens/AuthScreen'
 import { WelcomeScreen } from './src/features/auth/screens/WelcomeScreen'
@@ -15,7 +15,7 @@ import { FeedbackScreen } from './src/features/feedback/screens/FeedbackScreen'
 import { IntroScreen } from './src/features/onboarding/screens/IntroScreen'
 import { QuestionsScreen } from './src/features/onboarding/screens/QuestionsScreen'
 import { GuidedPlanScreen } from './src/features/onboarding/screens/GuidedPlanScreen'
-import { BottomNavigation, Header, Page, ui } from './src/shared/components/AppUI'
+import { BottomNavigation } from './src/shared/components/AppUI'
 import { TabPager } from './src/shared/components/TabPager'
 import { useMotionEnabled } from './src/shared/hooks/useMotionEnabled'
 import { colors } from './src/shared/theme/colors'
@@ -46,11 +46,13 @@ export default function App() {
   const [message, setMessage] = useState('')
   const route = routes[routes.length - 1]
   const selectedTab = tabOrder.find(tab => tab === route)
+  const activeTab = routes.reduce<Tab>((active, current) => tabOrder.find(tab => tab === current) ?? active, 'home')
   const navigate = (next: Route) => {
     setMessage('')
     setRoutes(current => [...current, next])
   }
   const selectTab = (tab: Tab) => {
+    Keyboard.dismiss()
     setMessage('')
     setRoutes([tab])
   }
@@ -90,23 +92,18 @@ export default function App() {
     else if (routineQuestionsOpen) routine = <QuestionsScreen theme={theme} initialAnswers={answers} onBack={() => setRoutineQuestionsOpen(false)} onComplete={completeQuestionnaire}/>
     else routine = <IntroScreen theme={theme} onBack={() => selectTab('home')} onLater={() => selectTab('home')} onNext={() => setRoutineQuestionsOpen(true)}/>
 
-    content = <View style={{ flex: 1, backgroundColor: theme.surface }}>
-      <StatusBar barStyle={theme.dark ? 'light-content' : 'dark-content'}/>
-      <TabPager
-        selected={selectedTab}
-        onSelect={selectTab}
-        motionEnabled={motionEnabled}
-        theme={theme}
-        pages={{
-          home: <HomeScreen theme={theme} plans={plans} message={message} onNewPlan={() => navigate('newPlan')} onRemovePlan={id => setPlans(current => current.filter(plan => plan.id !== id))}/>,
-          routine,
-          notifications: notifications ? <NotificationsScreen theme={theme} read={read} onRead={setRead}/> :
-            <Page theme={theme} header={<Header theme={theme} title="Meldingen"/>}><Text style={[ui.body, { color: theme.muted }]}>Meldingen staan uit. Je kunt ze aanzetten via Profiel → Instellingen.</Text></Page>,
-          profile: <ProfileScreen theme={theme} profile={profile} onNavigate={navigate}/>,
-        }}
-      />
-      <BottomNavigation theme={theme} selected={selectedTab} onSelect={selectTab}/>
-    </View>
+    content = <TabPager
+      selected={selectedTab}
+      onSelect={selectTab}
+      motionEnabled={motionEnabled}
+      theme={theme}
+      pages={{
+        home: <HomeScreen theme={theme} plans={plans} message={message} onNewPlan={() => navigate('newPlan')} onRemovePlan={id => setPlans(current => current.filter(plan => plan.id !== id))}/>,
+        routine,
+        notifications: <NotificationsScreen theme={theme} enabled={notifications} read={read} onRead={setRead}/>,
+        profile: <ProfileScreen theme={theme} profile={profile} onNavigate={navigate}/>,
+      }}
+    />
   } else switch (route) {
     case 'newPlan': content = <NewPlanScreen theme={theme} initialApps={selectedApps} onBack={back} onSave={draft => { const now = Date.now(); setPlans(current => [...current, { ...draft, id: `${now}-${current.length}`, createdAt: now }]); selectTab('home') }}/>; break
     case 'settings': content = <SettingsScreen theme={theme} appearance={appearance} colorScheme={colorScheme} onAppearance={setAppearance} notifications={notifications} onNotifications={setNotifications} selectedApps={selectedApps} onApps={setSelectedApps} onBack={back} onExit={() => { selectTab('home'); setScreen('welcome') }}/>; break
@@ -114,8 +111,12 @@ export default function App() {
     case 'about': content = <AboutScreen theme={theme} onBack={back}/>; break
     case 'feedback': content = <FeedbackScreen theme={theme} onBack={back}/>; break
     case 'intro': content = <IntroScreen theme={theme} onBack={back} onLater={() => selectTab('home')} onNext={() => navigate('questions')}/>; break
-    case 'questions': content = <QuestionsScreen theme={theme} initialAnswers={answers} onBack={back} onComplete={value => { completeQuestionnaire(value); setRoutes(['guidedPlan']) }}/>; break
+    case 'questions': content = <QuestionsScreen theme={theme} initialAnswers={answers} onBack={back} onComplete={value => { completeQuestionnaire(value); setRoutes([activeTab, 'guidedPlan']) }}/>; break
     case 'guidedPlan': content = <GuidedPlanScreen theme={theme} onFinish={finishGuidedPlan}/>; break
   }
-  return <SafeAreaProvider>{content}</SafeAreaProvider>
+  return <SafeAreaProvider>{screen === 'app' ? <View style={{ flex: 1, backgroundColor: theme.surface }}>
+    <StatusBar barStyle={theme.dark ? 'light-content' : 'dark-content'}/>
+    <View style={{ flex: 1 }}>{content}</View>
+    <BottomNavigation theme={theme} selected={activeTab} onSelect={selectTab}/>
+  </View> : content}</SafeAreaProvider>
 }

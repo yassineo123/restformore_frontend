@@ -12,9 +12,6 @@ const weekdays = [{ day: 1, label: 'ma' }, { day: 2, label: 'di' }, { day: 3, la
 export function NewPlanScreen({ theme, onBack, onSave, initialApps }: { theme: AppTheme; onBack: () => void; onSave: (plan: PlanDraft) => void; initialApps: string[] }) {
   const { height } = useWindowDimensions()
   const insets = useSafeAreaInsets()
-  const availableHeight = height - insets.top - insets.bottom
-  const sectionGap = availableHeight < 680 ? 8 : 16
-  const headerHeight = Math.min(180, Math.max(100, 100 + (availableHeight - 548) * 0.45))
   const [name, setName] = useState('')
   const [days, setDays] = useState([1, 2, 3, 4, 5])
   const [start, setStart] = useState('22:00')
@@ -22,6 +19,10 @@ export function NewPlanScreen({ theme, onBack, onSave, initialApps }: { theme: A
   const [apps, setApps] = useState(initialApps)
   const [reminder, setReminder] = useState(true)
   const [error, setError] = useState('')
+  const [viewportHeight, setViewportHeight] = useState(height)
+  const availableHeight = viewportHeight - insets.top - insets.bottom
+  const sectionGap = availableHeight < 680 ? 8 : 16
+  const headerHeight = Math.min(180, Math.max(100, 100 + (availableHeight - 548) * 0.45))
   const save = () => {
     Keyboard.dismiss()
     const draft = { name: name.trim(), days, start, end, apps, reminder }
@@ -29,7 +30,7 @@ export function NewPlanScreen({ theme, onBack, onSave, initialApps }: { theme: A
     if (problem) { setError(problem); return }
     onSave(draft)
   }
-  return <Page
+  return <View style={{ flex: 1 }} onLayout={event => setViewportHeight(event.nativeEvent.layout.height)}><Page
     theme={theme}
     compact
     header={<Header theme={theme} compact minimumHeight={headerHeight} particles title="Nieuw plan" onBack={onBack}/>}
@@ -60,7 +61,7 @@ export function NewPlanScreen({ theme, onBack, onSave, initialApps }: { theme: A
     <View style={[styles.reminder, { borderColor: theme.divider, backgroundColor: theme.card }]}>
       <Toggle theme={theme} compact label="Herinner me 30 minuten vooraf" value={reminder} onChange={setReminder}/>
     </View>
-  </Page>
+  </Page></View>
 }
 
 const styles = StyleSheet.create({

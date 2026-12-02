@@ -35,6 +35,15 @@ Dit document beschrijft geïmplementeerde functionaliteiten. Als een functionali
 
 - **Ruimte tussen de achtergrondkaarten van hoofdschermen:** de afgeronde inhoudspanelen van Thuis, Routine, Meldingen en Profiel zijn aan beide zijkanten 10 punten smaller gemaakt. Daardoor blijft bij het horizontaal swipen 20 punten ruimte tussen aangrenzende panelen. De binnenruimte is aangepast zodat de inhoud dezelfde breedte behoudt. Dit geldt ook voor de intro- en vragenlijststappen binnen Routine.
 
+- **Vaste hoofdnavigatie op vervolgschermen:** de onderste balk met Thuis, Routine, Notificaties en Profiel is nu ook beschikbaar in Instellingen, Nieuw plan, Gegevens aanpassen, Issues & feedback, Over RFM, de introvragen en het 14-daagse plan. Het bovenliggende hoofdtabblad blijft gemarkeerd; een tik op een icoon opent dat hoofdscherm. Alleen Welkom, Inloggen en Registreren hebben deze balk niet. Het planformulier stemt de kophoogte af op de werkelijke ruimte boven de balk.
+- **Notificaties – naam en kop:** de eerdere schermtitel ‘Meldingen’ is gewijzigd naar ‘Notificaties’, gelijk aan het label in de onderste navigatie. De titel staat lager in de kop; ‘Alles gelezen’ staat daaronder rechts. De titel en positie blijven gelijk wanneer notificaties via Instellingen uitstaan.
+
+- **Notificaties – actie naast de titel:** ‘Alles gelezen’, dat eerder onder de titel stond, staat nu rechts naast ‘Notificaties’ op dezelfde hoogte. Op smalle telefoons is de titel iets kleiner zodat beide naast elkaar passen.
+- **Weekdagen in Routine:** de veertien dagknoppen tonen nu weekdagafkortingen zoals ‘ma’, ‘di’ en ‘wo’ in plaats van volgnummers. Iedere afkorting hoort bij de werkelijke datum van die routinedag; de geselecteerde dag toont ook de kalenderdatum in de plannenkaart. Zaterdag en zondag hebben een andere achtergrondkleur en een subtiele rand in dag- en nachtmodus. De geselecteerde dag behoudt de duidelijke accentkleur. Schermlezers krijgen de volledige weekdag en datum, zodat dezelfde weekdag in de twee weken te onderscheiden is.
+
+- **Compactere kop van Notificaties:** de kop is verkleind en neemt de hoogte van Routine niet meer over, zodat de meldingen dichter onder de titel beginnen. ‘Alles gelezen’ blijft naast de titel staan. Thuis en Profiel blijven onderling op gelijke hoogte uitgelijnd.
+- **Invoervelden bij Gegevens aanpassen:** het actieve naam-, e-mail- of wachtwoordveld schuift automatisch boven het toetsenbord in beeld, ook wanneer je met ‘Volgende’ naar een ander veld gaat of het toetsenbord de beschikbare ruimte verkleint. Op iOS gebruikt het formulier toetsenbordinsets; op Android past de beschikbare hoogte zich aan. ‘Gereed’ sluit het toetsenbord en bij succesvol opslaan wordt het eveneens gesloten.
+
 ## Webvoorbeeld
 
 - **Voorbeeldpagina:** de aanwezige React/Vite-startpagina toont afbeeldingen en links naar documentatie en communitypagina's van React en Vite.

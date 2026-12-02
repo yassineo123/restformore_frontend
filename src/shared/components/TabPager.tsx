@@ -12,10 +12,8 @@ type TabPageLayout = {
 
 export const TabPageContext = createContext<TabPageLayout | undefined>(undefined)
 
-const pairedTabs: Record<Tab, Tab> = {
+const pairedTabs: Partial<Record<Tab, Tab>> = {
   home: 'profile',
-  routine: 'notifications',
-  notifications: 'routine',
   profile: 'home',
 }
 
@@ -99,9 +97,10 @@ export function TabPager({ selected, pages, onSelect, motionEnabled, theme }: Pr
       <TabBackground theme={theme} pageWidth={width}/>
       {tabOrder.map(tab => {
         const active = tab === selected
+        const pairedTab = pairedTabs[tab]
         const layout = {
           active,
-          headerHeight: Math.max(headerHeights[tab] ?? 0, headerHeights[pairedTabs[tab]] ?? 0),
+          headerHeight: Math.max(headerHeights[tab] ?? 0, pairedTab ? headerHeights[pairedTab] ?? 0 : 0),
           reportHeaderHeight: (height: number) => {
             setHeaderHeights(current => current[tab] === height ? current : { ...current, [tab]: height })
           },

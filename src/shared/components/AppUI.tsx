@@ -1,4 +1,4 @@
-import React, { useContext, type PropsWithChildren } from 'react'
+import React, { createContext, useContext, type PropsWithChildren } from 'react'
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Switch, Text, TextInput, View, type TextInputProps, type StyleProp, type ViewStyle } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Bell, CalendarDays, ChevronLeft, ChevronRight, House, UserRound, type LucideIcon } from 'lucide-react-native'
@@ -7,6 +7,9 @@ import type { AppTheme } from '../theme/appTheme'
 import { tabOrder, type Tab } from '../models/app'
 import { AmbientParticles } from './AmbientParticles'
 import { TabPageContext } from './TabPager'
+import { useFocusedFieldScroll } from '../hooks/useFocusedFieldScroll'
+
+const FocusedFieldContext = createContext<(() => void) | undefined>(undefined)
 
 export const ui = StyleSheet.create({
   title: { fontSize: 32, fontWeight: '400', fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif' },
@@ -23,22 +26,24 @@ function Sky({ theme }: { theme: AppTheme }) {
   </Svg></View>
 }
 
-export function Page({ theme, header, children, contentStyle, compact = false, footer }: PropsWithChildren<{ theme: AppTheme; header: React.ReactNode; contentStyle?: StyleProp<ViewStyle>; compact?: boolean; footer?: React.ReactNode }>) {
+export function Page({ theme, header, children, contentStyle, compact = false, footer, keyboardAware = false }: PropsWithChildren<{ theme: AppTheme; header: React.ReactNode; contentStyle?: StyleProp<ViewStyle>; compact?: boolean; footer?: React.ReactNode; keyboardAware?: boolean }>) {
   const insets = useSafeAreaInsets()
   const tabPage = useContext(TabPageContext)
   const inTabPager = tabPage !== undefined
   const backgroundColor = inTabPager ? 'transparent' : theme.surface
   const sheetPadding = inTabPager ? 12 : compact ? 16 : 22
-  return <KeyboardAvoidingView style={{ flex: 1, backgroundColor }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+  const focusedField = useFocusedFieldScroll(keyboardAware)
+  const nativeKeyboardInsets = keyboardAware && Platform.OS === 'ios'
+  return <KeyboardAvoidingView style={{ flex: 1, backgroundColor }} behavior={keyboardAware || Platform.OS === 'ios' ? 'padding' : undefined} enabled={!nativeKeyboardInsets}><FocusedFieldContext.Provider value={keyboardAware ? focusedField.onFocus : undefined}>
     {!inTabPager && <StatusBar barStyle={theme.dark ? 'light-content' : 'dark-content'}/>}
-    <ScrollView style={{ backgroundColor }} nestedScrollEnabled={inTabPager} directionalLockEnabled={inTabPager} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, backgroundColor }} bounces={false}>
+    <ScrollView ref={focusedField.scrollRef} onLayout={keyboardAware ? focusedField.onLayout : undefined} onScroll={keyboardAware ? focusedField.onScroll : undefined} scrollEventThrottle={keyboardAware ? 16 : undefined} automaticallyAdjustKeyboardInsets={nativeKeyboardInsets} onKeyboardDidShow={keyboardAware ? focusedField.onKeyboardDidShow : undefined} onContentSizeChange={keyboardAware ? focusedField.onContentSizeChange : undefined} removeClippedSubviews={keyboardAware ? false : undefined} style={{ backgroundColor }} nestedScrollEnabled={inTabPager} directionalLockEnabled={inTabPager} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, backgroundColor }} bounces={false}>
       {tabPage ? <View style={{ minHeight: tabPage.headerHeight }}>
         <View onLayout={event => tabPage.reportHeaderHeight(event.nativeEvent.layout.height)}>{header}</View>
       </View> : header}
       <View style={[styles.sheet, inTabPager && styles.tabSheet, compact && { paddingTop: 12 }, { backgroundColor: theme.surface, paddingLeft: sheetPadding + insets.left, paddingRight: sheetPadding + insets.right, paddingBottom: footer ? 8 : inTabPager ? 22 : Math.max(insets.bottom, 24) }]}><View style={[styles.content, contentStyle]}>{children}</View></View>
     </ScrollView>
     {footer && <View style={{ backgroundColor: theme.surface, paddingLeft: (compact ? 16 : 22) + insets.left, paddingRight: (compact ? 16 : 22) + insets.right, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 12) }}><View style={[styles.content, { flexGrow: 0 }]}>{footer}</View></View>}
-  </KeyboardAvoidingView>
+  </FocusedFieldContext.Provider></KeyboardAvoidingView>
 }
 
 export function Header({ theme, title, eyebrow, onBack, children, tall = false, transparent = false, minimumHeight, particles = false, compact = false }: PropsWithChildren<{ theme: AppTheme; title?: string; eyebrow?: string; onBack?: () => void; tall?: boolean; transparent?: boolean; minimumHeight?: number; particles?: boolean; compact?: boolean }>) {
@@ -90,8 +95,9 @@ export function MenuRow({ theme, title, value, onPress, icon: Icon, last = false
   </Pressable>
 }
 
-export function Field({ theme, label, error, trailing, inlineLabel = false, compact = false, ...props }: TextInputProps & { theme: AppTheme; label: string; error?: string; trailing?: React.ReactNode; inlineLabel?: boolean; compact?: boolean }) {
-  return <View>{!inlineLabel && <Text style={[ui.label, compact && { marginBottom: 4 }, { color: theme.ink }]}>{label}</Text>}<View style={[styles.field, compact && { paddingHorizontal: 14 }, { backgroundColor: theme.card, borderColor: error ? theme.error : theme.divider }]}>{inlineLabel && <Text style={{ color: theme.muted, fontSize: 14, marginRight: 8 }}>{label}</Text>}<TextInput {...props} accessibilityLabel={label} placeholderTextColor={theme.muted} style={[styles.input, compact && { minHeight: 44, paddingVertical: 10 }, { color: theme.ink }, inlineLabel && { textAlign: 'right', fontWeight: '700' }, props.multiline && { minHeight: 150, textAlignVertical: 'top' }, props.style]}/>{trailing}</View>{error && <Text accessibilityRole="alert" style={{ color: theme.error, fontSize: 13, marginTop: 6 }}>{error}</Text>}</View>
+export function Field({ theme, label, error, trailing, inlineLabel = false, compact = false, inputRef, ...props }: TextInputProps & { theme: AppTheme; label: string; error?: string; trailing?: React.ReactNode; inlineLabel?: boolean; compact?: boolean; inputRef?: React.Ref<React.ComponentRef<typeof TextInput>> }) {
+  const revealFocusedField = useContext(FocusedFieldContext)
+  return <View>{!inlineLabel && <Text style={[ui.label, compact && { marginBottom: 4 }, { color: theme.ink }]}>{label}</Text>}<View style={[styles.field, compact && { paddingHorizontal: 14 }, { backgroundColor: theme.card, borderColor: error ? theme.error : theme.divider }]}>{inlineLabel && <Text style={{ color: theme.muted, fontSize: 14, marginRight: 8 }}>{label}</Text>}<TextInput {...props} ref={inputRef} onFocus={event => { props.onFocus?.(event); revealFocusedField?.() }} accessibilityLabel={label} placeholderTextColor={theme.muted} style={[styles.input, compact && { minHeight: 44, paddingVertical: 10 }, { color: theme.ink }, inlineLabel && { textAlign: 'right', fontWeight: '700' }, props.multiline && { minHeight: 150, textAlignVertical: 'top' }, props.style]}/>{trailing}</View>{error && <Text accessibilityRole="alert" style={{ color: theme.error, fontSize: 13, marginTop: 6 }}>{error}</Text>}</View>
 }
 
 export function Toggle({ theme, label, value, onChange, subtitle, compact = false }: { theme: AppTheme; label: string; value: boolean; onChange: (value: boolean) => void; subtitle?: string; compact?: boolean }) {
