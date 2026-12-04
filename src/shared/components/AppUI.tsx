@@ -74,7 +74,7 @@ export function BottomNavigation({ theme, selected, onSelect }: { theme: AppThem
     {tabOrder.map(tab => {
       const { label, icon: Icon } = tabItems[tab]
       const isSelected = selected === tab
-      return <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected: isSelected }} accessibilityLabel={label} onPress={() => onSelect(tab)} style={({ pressed }) => [styles.tab, { opacity: pressed ? 0.65 : 1 }]}><View style={[styles.navIcon, isSelected && { backgroundColor: theme.active }]}><Icon color={theme.ink} size={27} strokeWidth={1.8}/></View><Text style={{ color: theme.ink, fontSize: 11, textAlign: 'center', fontWeight: isSelected ? '700' : '400' }}>{label}</Text></Pressable>
+      return <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected: isSelected }} accessibilityLabel={label} onPress={() => onSelect(tab)} style={styles.tab}><View style={styles.navIcon}><Icon color={theme.ink} size={27} strokeWidth={isSelected ? 2.8 : 1.8}/></View><Text style={{ color: theme.ink, fontSize: 11, textAlign: 'center', fontWeight: isSelected ? '700' : '400' }}>{label}</Text></Pressable>
     })}
   </View></View>
 }
@@ -115,6 +115,6 @@ export function Notice({ theme, children }: PropsWithChildren<{ theme: AppTheme 
 const styles = StyleSheet.create({
   tabSheet: { marginHorizontal: 10 },
   sheet: { flexGrow: 1, marginTop: -24, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 28 }, content: { width: '100%', maxWidth: 560, alignSelf: 'center', flexGrow: 1 }, headerContent: { width: '100%', maxWidth: 616, alignSelf: 'center' }, back: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginBottom: 18 },
-  nav: { flexDirection: 'row', width: '100%', maxWidth: 604, alignSelf: 'center' }, tab: { flex: 1, minHeight: 72, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 }, navIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginBottom: 3 },
+  nav: { flexDirection: 'row', width: '100%', maxWidth: 604, alignSelf: 'center' }, tab: { flex: 1, minHeight: 72, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 }, navIcon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginBottom: 3 },
   button: { minHeight: 56, borderRadius: 32, borderWidth: 1.5, paddingVertical: 14, paddingHorizontal: 24, alignItems: 'center', justifyContent: 'center' }, card: { borderWidth: 1, borderRadius: 26, paddingHorizontal: 18 }, menu: { minHeight: 60, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }, menuIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' }, field: { borderWidth: 1, borderRadius: 21, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20 }, input: { flex: 1, minWidth: 0, minHeight: 56, paddingVertical: 16, fontSize: 15, lineHeight: 22 }, toggle: { minHeight: 64, paddingVertical: 12, flexDirection: 'row', gap: 12, alignItems: 'center' }, chip: { minHeight: 44, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 24, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
 })

@@ -17,8 +17,8 @@ export function IntroScreen({ theme, onBack, onLater, onNext }: { theme: AppThem
       <Header theme={theme} title="Een paar vragen." onBack={onBack} transparent minimumHeight={190}/>
     </View>
   }>
-    <Text style={[ui.body, { color: theme.ink, fontSize: 17, lineHeight: 23, marginHorizontal: 8, marginTop: 8 }]}>We stellen je 10 korte vragen. Op basis van jouw antwoorden maken we een 14-daags plan dat bij jou past.</Text>
-    <Text style={[ui.body, { color: theme.muted, fontSize: 13, lineHeight: 19, marginHorizontal: 8, marginTop: 12 }]}>De vragen zijn nu voorbeeldvragen. Een persoonlijk plan wordt nog niet automatisch samengesteld.</Text>
+    <Text style={[ui.body, { color: theme.ink, fontSize: 17, lineHeight: 23, marginHorizontal: 8, marginTop: 8 }]}>Beantwoord een paar korte vragen over jouw gewoontes en rust.</Text>
+    <Text style={[ui.body, { color: theme.muted, fontSize: 13, lineHeight: 19, marginHorizontal: 8, marginTop: 12 }]}>Je antwoorden blijven tijdens deze sessie bewaard. Een persoonlijk 14-daags plan wordt nog niet automatisch samengesteld.</Text>
     <View style={ui.spacer}/>
     <View style={[ui.row, { marginBottom: 32 }]}>
       <Button theme={theme} title="Later" secondary onPress={onLater}/>

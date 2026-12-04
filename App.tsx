@@ -23,6 +23,7 @@ import type { Appearance } from './src/shared/theme/appTheme'
 import { useAppTheme } from './src/shared/theme/useAppTheme'
 import { tabOrder, type Plan, type Profile, type Route, type Tab } from './src/shared/models/app'
 import { deviceApps } from './src/shared/services/deviceApps'
+import type { QuestionAnswer } from './src/shared/models/questionnaire'
 
 type Screen = 'welcome' | 'login' | 'register' | 'app'
 export default function App() {
@@ -38,7 +39,7 @@ export default function App() {
   const [notifications, setNotifications] = useState(true)
   const [read, setRead] = useState<string[]>([])
   const [selectedApps, setSelectedApps] = useState<string[]>(() => deviceApps ? [] : ['Instagram', 'TikTok', 'YouTube'])
-  const [answers, setAnswers] = useState<number[]>([])
+  const [answers, setAnswers] = useState<QuestionAnswer[]>([])
   const [routineQuestionsOpen, setRoutineQuestionsOpen] = useState(false)
   const [questionnaireCompleted, setQuestionnaireCompleted] = useState(false)
   const [guidedPlanFinished, setGuidedPlanFinished] = useState(false)
@@ -72,7 +73,7 @@ export default function App() {
     return () => listener.remove()
   }, [screen, back])
 
-  const completeQuestionnaire = (value: number[]) => {
+  const completeQuestionnaire = (value: QuestionAnswer[]) => {
     setAnswers(value)
     setQuestionnaireCompleted(true)
     setRoutineQuestionsOpen(false)
@@ -89,7 +90,7 @@ export default function App() {
     let routine: React.ReactNode
     if (guidedPlanFinished) routine = <RoutineScreen theme={theme} plans={plans} startedAt={startedAt} onNewPlan={() => navigate('newPlan')}/>
     else if (questionnaireCompleted) routine = <GuidedPlanScreen theme={theme} onFinish={finishGuidedPlan}/>
-    else if (routineQuestionsOpen) routine = <QuestionsScreen theme={theme} initialAnswers={answers} onBack={() => setRoutineQuestionsOpen(false)} onComplete={completeQuestionnaire}/>
+    else if (routineQuestionsOpen) routine = <QuestionsScreen theme={theme} answers={answers} onAnswersChange={setAnswers} onBack={() => setRoutineQuestionsOpen(false)} onComplete={completeQuestionnaire}/>
     else routine = <IntroScreen theme={theme} onBack={() => selectTab('home')} onLater={() => selectTab('home')} onNext={() => setRoutineQuestionsOpen(true)}/>
 
     content = <TabPager
@@ -111,7 +112,7 @@ export default function App() {
     case 'about': content = <AboutScreen theme={theme} onBack={back}/>; break
     case 'feedback': content = <FeedbackScreen theme={theme} onBack={back}/>; break
     case 'intro': content = <IntroScreen theme={theme} onBack={back} onLater={() => selectTab('home')} onNext={() => navigate('questions')}/>; break
-    case 'questions': content = <QuestionsScreen theme={theme} initialAnswers={answers} onBack={back} onComplete={value => { completeQuestionnaire(value); setRoutes([activeTab, 'guidedPlan']) }}/>; break
+    case 'questions': content = <QuestionsScreen theme={theme} answers={answers} onAnswersChange={setAnswers} onBack={back} onComplete={value => { completeQuestionnaire(value); setRoutes([activeTab, 'guidedPlan']) }}/>; break
     case 'guidedPlan': content = <GuidedPlanScreen theme={theme} onFinish={finishGuidedPlan}/>; break
   }
   return <SafeAreaProvider>{screen === 'app' ? <View style={{ flex: 1, backgroundColor: theme.surface }}>

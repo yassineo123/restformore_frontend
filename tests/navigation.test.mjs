@@ -103,11 +103,27 @@ test('navigatie blijft beschikbaar bij vragen, het 14-daagse plan en terug naar 
   app.page('profile').onNavigate('intro')
   app.get('IntroScreen').onNext()
   assert.equal(app.get('BottomNavigation').selected, 'profile')
-  app.get('QuestionsScreen').onComplete(Array(10).fill(0))
+  app.get('QuestionsScreen').onComplete([{ questionId: 42, questionOptionId: 101 }])
   assert.equal(app.get('BottomNavigation').selected, 'profile')
   app.get('GuidedPlanScreen').onFinish()
   assert.equal(app.get('BottomNavigation').selected, 'routine')
   assert.equal(app.get('TabPager').selected, 'routine')
+})
+
+test('vraag- en antwoordoptie-ID’s blijven bewaard na teruggaan en opnieuw openen via Routine of Profiel', () => {
+  const app = createApp()
+  const answers = [{ questionId: 42, questionOptionId: 101 }]
+  app.enter()
+  app.tab('routine')
+  app.page('routine').onNext()
+  app.page('routine').onAnswersChange(answers)
+  app.page('routine').onBack()
+  app.page('routine').onNext()
+  assert.deepEqual(app.page('routine').answers, answers)
+  app.tab('profile')
+  app.page('profile').onNavigate('intro')
+  app.get('IntroScreen').onNext()
+  assert.deepEqual(app.get('QuestionsScreen').answers, answers)
 })
 
 test('nieuwe plannen bewaren de herkomst en opgeslagen gegevens bij wisselen via de navigatie', () => {
