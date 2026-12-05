@@ -19,3 +19,18 @@ Scan de QR-code met Expo Go op Android of met de camera op iOS. Zorg dat je tele
 Pas `App.tsx` aan om het startscherm te wijzigen. Controleer de TypeScript-code met `npm run typecheck`.
 
 Een actueel overzicht van de aanwezige functionaliteiten staat in [FEATURES.md](./FEATURES.md).
+
+## Aanmeldformulier
+
+Inloggen en registreren gebruiken een smalle landschapsstrook met terugknop en titel. De rechthoekige invoervelden hebben kleine hoekafrondingen, duidelijke labels en een rand die bij focus donkerder wordt. Een compactere indeling op kleine schermen houdt de velden en accountacties bij standaardtekstgrootte binnen één gangbaar telefoonscherm.
+
+Alleen de meldingen onder de invoervelden hebben gereserveerde ruimte. Deze veldmeldingen wijzigen de veldhoogtes en tussenruimtes niet. De sluitbare algemene melding boven het formulier verschijnt zodra er een melding is en schuift het formulier dan naar beneden; bij sluiten verdwijnt ook die ruimte. De landschapskop heeft iets meer ruimte rond de titel. Bij grote tekst of een geopend toetsenbord kan het formulier scrollen. Een afgedekt veld schuift boven het toetsenbord in beeld, ook bij het wisselen van veld met ‘Volgende’.
+
+Er is nog geen accountdienst gekoppeld. [AuthScreen](./src/features/auth/screens/AuthScreen.tsx) accepteert voor een toekomstige koppeling een optionele `onAuthenticate`-callback. Deze ontvangt `{ mode, email, password }` en retourneert een promise met `{ ok: true }` of `{ ok: false }`. Een afwijzing toont bij inloggen de melding ‘E-mailadres of wachtwoord is onjuist’; een mislukte aanvraag toont een algemene verbindingsmelding. De aanroepende code handelt succesvolle authenticatie af. Zonder callback blijft het scherm aangeven dat inloggen of registreren nog niet beschikbaar is.
+
+Controleer de types en de tests voor validatie, meldingen en toetsenbordscrollen met:
+
+```sh
+npm run typecheck
+npm test
+```
