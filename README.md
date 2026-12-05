@@ -44,6 +44,44 @@ Open op het welkomstscherm **Doorgaan zonder inloggen**. De onderste navigatie v
 
 De schermen zijn uitgewerkt als React Native-componenten op basis van de ontwerpen in [src/assets](./src/assets). Plannen, profielwijzigingen, antwoorden en voorkeuren blijven alleen tijdens de huidige app-sessie bewaard. Accountdiensten, appblokkering, NFC, systeemherinneringen en feedback versturen zijn nog niet gekoppeld.
 
+## Vragen uit de backend
+
+De introvragen via Routine en Profiel worden geladen met `GET /api/question`. De vaste voorbeeldvragen zijn verwijderd. Vraagtekst, antwoordopties en hun ID's komen uit de backend; de voortgang volgt het werkelijke aantal vragen. Bij een verbindingsfout of een lege vragenlijst kun je opnieuw proberen. Keuzes blijven tijdens de app-sessie bewaard, maar worden nog niet naar de backend verstuurd. Het resultaatalgoritme is nog niet aanwezig.
+
+Zorg dat de PostgreSQL-database van het backendproject draait, de migratie voor vragen en antwoordopties is toegepast en de echte vragen in die database staan. Start daarna vanuit het backendproject:
+
+```sh
+dotnet run --launch-profile http --urls http://0.0.0.0:5062
+```
+
+Tijdens lokale ontwikkeling gebruikt de app automatisch het adres van de Expo-computer met backendpoort `5062`. Telefoon en computer moeten op hetzelfde netwerk zitten; de backend moet vanaf de telefoon bereikbaar zijn. Op een Android-emulator wordt een lokaal computeradres vertaald naar `10.0.2.2`.
+
+Voor een andere backend, een Expo-tunnel of een eigen app-build kopieer je [.env.example](./.env.example) naar `.env.local` en stel je het basisadres in, zonder `/api/question`:
+
+```dotenv
+EXPO_PUBLIC_API_URL=http://192.168.1.100:5062
+```
+
+Vervang dit voorbeeldadres door het bereikbare adres van jouw backend. Gebruik op een fysieke telefoon het LAN-adres van de computer, niet `localhost`. Voor een gepubliceerde app stel je het HTTPS-adres van de backend in tijdens de build. Herstart Expo na het wijzigen van de instelling. De frontend bevat geen vervangende testvragen wanneer de backend onbereikbaar is of geen vragen teruggeeft.
+
+## Apps van de telefoon kiezen
+
+In **Nieuw plan → Apps blokkeren** en bij de appvoorkeur in **Instellingen** opent de appkiezer. Expo Go bevat de lokale native module niet en toont daarom duidelijk gemarkeerde voorbeeldapps. Voor de echte telefoonapps is een eigen app-build nodig:
+
+```sh
+npx expo run:android
+# Op macOS, met een aangesloten iPhone en ingestelde signing:
+npx expo run:ios --device
+```
+
+Expo vraagt bij de eerste build om een Android-package of iOS-bundle-ID. De lokale module in [modules/restformore-device-apps](./modules/restformore-device-apps) wordt automatisch gekoppeld. Je hebt voor Android de Android SDK nodig en voor iOS Xcode en een geschikte signingconfiguratie.
+
+Android toont de startbare apps in het huidige telefoonprofiel, met zoeken en selectie. Optionele **Gebruikstoegang** maakt sorteren op gebruik gedurende de afgelopen zeven kalenderdagen mogelijk; zonder deze toegang is de lijst alfabetisch. De app leest geen apps in andere werk- of gebruikersprofielen uit.
+
+iOS opent de Family Activity Picker na toestemming voor Schermtijd. Het Family Controls-entitlement staat in [app.json](./app.json); Apple bepaalt welke apps, categorieën en websites in de systeemkiezer verschijnen en in welke volgorde. Voor distributie moet Apple het entitlement goedkeuren. Zie [Apples entitlementdocumentatie](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.developer.family-controls) en [Expo over eigen native code](https://docs.expo.dev/workflow/customizing/).
+
+De native koppeling is nog niet op een fysieke telefoon getest. Appselecties blijven binnen de huidige sessie bewaard; daadwerkelijk apps blokkeren is nog niet gekoppeld.
+
 ## Controleren
 
 Gebruik Node.js 24 voor de controles:

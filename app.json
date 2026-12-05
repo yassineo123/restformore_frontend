@@ -1,1 +1,18 @@
-{"expo":{"name":"RestForMore","slug":"restformore","version":"1.0.0","orientation":"portrait","userInterfaceStyle":"light","icon":"./src/assets/images/app-icon.png"}}
+{
+  "expo": {
+    "name": "RestForMore",
+    "slug": "restformore",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "icon": "./src/assets/images/app-icon.png",
+    "ios": {
+      "entitlements": {
+        "com.apple.developer.family-controls": true
+      }
+    },
+    "plugins": [
+      "@react-native-community/datetimepicker"
+    ]
+  }
+}

@@ -1,7 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useContext, useEffect, useRef, useState } from 'react'
 import { AccessibilityInfo, Animated, AppState, Easing, StyleSheet, View } from 'react-native'
 import Svg, { Circle, Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg'
 import type { AppTheme } from '../theme/appTheme'
+import { TabPageContext } from './TabPager'
 
 function scatter(index: number, salt: number) {
   const value = Math.sin(index * 127.1 + salt * 311.7) * 43758.5453
@@ -39,7 +40,7 @@ function FloatingParticle({ particle, theme, moving }: { particle: Particle; the
     return () => { motion.stop(); progress.setValue(particle.phase) }
   }, [moving, particle, progress])
 
-  const color = theme.dark ? '#FFF2CF' : particle.warm ? '#C99564' : '#FFF8E5'
+  const color = particle.warm ? theme.warmParticle : theme.particle
   const glowId = `particle-soft-${particle.id}`
   return <Animated.View style={{
     position: 'absolute', left: `${particle.x}%`, top: `${particle.y}%`,
@@ -65,6 +66,7 @@ function FloatingParticle({ particle, theme, moving }: { particle: Particle; the
 }
 
 export function AmbientParticles({ theme }: { theme: AppTheme }) {
+  const tabPage = useContext(TabPageContext)
   const [reduceMotion, setReduceMotion] = useState(true)
   const [active, setActive] = useState(AppState.currentState !== 'background' && AppState.currentState !== 'inactive')
   useEffect(() => {
@@ -82,7 +84,7 @@ export function AmbientParticles({ theme }: { theme: AppTheme }) {
   }, [])
 
   return <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill, styles.field]}>
-    {particles.map((particle, index) => <FloatingParticle key={index} particle={particle} theme={theme} moving={active && !reduceMotion}/>)}
+    {particles.map((particle, index) => <FloatingParticle key={index} particle={particle} theme={theme} moving={active && (tabPage?.active ?? true) && !reduceMotion}/>)}
   </View>
 }
 const styles = StyleSheet.create({ field: { overflow: 'hidden' } })
