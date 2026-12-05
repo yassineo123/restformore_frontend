@@ -66,7 +66,7 @@ export default function App() {
   if (screen === 'welcome') content = <WelcomeScreen theme={colors.light} onRegister={() => setScreen('register')} onLogin={() => setScreen('login')} onGuest={() => { setRoutes(['home']); setScreen('app') }}/>
   else if (screen === 'login' || screen === 'register') content = <AuthScreen key={screen} mode={screen} theme={colors.light} onBack={back} onSwitch={() => setScreen(screen === 'login' ? 'register' : 'login')}/>
   else switch (route) {
-    case 'home': content = <HomeScreen theme={theme} plans={plans} message={message} onNewPlan={() => navigate('newPlan')} onRemovePlan={id => setPlans(current => current.filter(plan => plan.id !== id))} onTab={selectTab}/>; break
+    case 'home': content = <HomeScreen theme={theme} plans={plans} message={message} onBack={back} onNewPlan={() => navigate('newPlan')} onRemovePlan={id => setPlans(current => current.filter(plan => plan.id !== id))} onTab={selectTab}/>; break
     case 'routine': content = <RoutineScreen theme={theme} plans={plans} startedAt={startedAt} onTab={selectTab} onNewPlan={() => navigate('newPlan')}/>; break
     case 'notifications': content = notifications ? <NotificationsScreen theme={theme} onTab={selectTab} read={read} onRead={setRead}/> : <Page theme={theme} header={<Header theme={theme} title="Meldingen" eyebrow="Notificatie"/>} bottom={<BottomNavigation theme={theme} selected="notifications" onSelect={selectTab}/>}><Text style={[ui.body, { color: theme.muted }]}>Meldingen staan uit. Je kunt ze aanzetten via Profiel → Instellingen.</Text></Page>; break
     case 'profile': content = <ProfileScreen theme={theme} profile={profile} onTab={selectTab} onNavigate={navigate}/>; break
