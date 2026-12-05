@@ -20,6 +20,8 @@ Pas `App.tsx` aan om het startscherm te wijzigen. Controleer de TypeScript-code 
 
 Een actueel overzicht van de aanwezige functionaliteiten staat in [FEATURES.md](./FEATURES.md).
 
+Met ‘Doorgaan zonder inloggen’ op het welkomstscherm kun je direct het hoofdscherm bekijken. Hiervoor is geen backend nodig. De terugknop brengt je terug naar het welkomstscherm. Deze branch bevat het basisontwerp van het hoofdscherm met tijdelijke lokale plannen; de overige navigatieonderdelen zijn nog niet aangesloten.
+
 ## Aanmeldformulier
 
 Inloggen en registreren gebruiken een smalle landschapsstrook met terugknop en titel. De rechthoekige invoervelden hebben kleine hoekafrondingen, duidelijke labels en een rand die bij focus donkerder wordt. Een compactere indeling op kleine schermen houdt de velden en accountacties bij standaardtekstgrootte binnen één gangbaar telefoonscherm.
