@@ -12,7 +12,8 @@ const source = ts.transpileModule(readFileSync(new URL('../App.tsx', import.meta
 // Exercise the real App state and navigation callbacks; child screens remain leaves.
 function createApp() {
   const state = []
-  let hook = 0
+  const effects = new Map()
+  let hook = 0, backHandler
   const react = {
     createElement: (type, props, ...children) => ({ type, props: { ...props, children: children.flat() } }),
     useState(initial) {
@@ -21,14 +22,22 @@ function createApp() {
       return [state[index], value => { state[index] = typeof value === 'function' ? value(state[index]) : value }]
     },
     useCallback: callback => callback,
-    useEffect() {},
+    useEffect(effect, dependencies) {
+      const index = hook++, previous = effects.get(index)
+      if (!previous || dependencies.some((value, i) => value !== previous.dependencies[i])) {
+        previous?.cleanup?.()
+        effects.set(index, { dependencies, cleanup: effect() })
+      }
+    },
   }
   react.default = react
   react.__esModule = true
   const theme = { dark: false, surface: '#FFFFFF' }
   const modules = {
     react,
-    'react-native': { View: 'View', StatusBar: 'StatusBar', useColorScheme: () => 'light', Keyboard: { dismiss() {} } },
+    'react-native': { View: 'View', StatusBar: 'StatusBar', useColorScheme: () => 'light', Keyboard: { dismiss() {} },
+      BackHandler: { addEventListener(event, callback) { backHandler = callback; return { remove() { backHandler = undefined } } } },
+    },
     'react-native-safe-area-context': { SafeAreaProvider: 'SafeAreaProvider' },
     './src/shared/components/AppUI': { BottomNavigation: 'BottomNavigation' },
     './src/shared/components/TabPager': { TabPager: 'TabPager' },
@@ -62,6 +71,7 @@ function createApp() {
     enter: () => get('WelcomeScreen').onGuest(),
     tab: tab => get('BottomNavigation').onSelect(tab),
     page: tab => get('TabPager').pages[tab].props,
+    back: () => { render(); return backHandler() },
   }
 }
 
@@ -81,6 +91,57 @@ test('hoofdnavigatie ontbreekt bij welkom en aanmelden en verschijnt eenmaal op 
     assert.equal(app.get('BottomNavigation').selected, tab)
     assert.equal(app.get('TabPager').selected, tab)
   }
+})
+
+test('gasttoegang en terugknoppen behouden sessieplannen in de samengevoegde tabnavigatie', () => {
+  const app = createApp()
+  assert.equal(app.back(), false)
+  app.enter()
+  app.page('home').onNewPlan()
+  app.get('NewPlanScreen').onSave({ name: 'Avondrust', days: [1], start: '22:00', end: '06:00', apps: [], reminder: false })
+  const saved = app.page('home').plans[0]
+  app.tab('profile')
+  app.page('profile').onNavigate('settings')
+  assert.equal(app.back(), true)
+  assert.equal(app.get('TabPager').selected, 'profile')
+  assert.equal(app.back(), true)
+  assert.equal(app.get('TabPager').selected, 'home')
+  app.page('home').onBack()
+  app.enter()
+  assert.equal(app.page('home').plans[0].id, saved.id)
+  assert.equal(app.back(), true)
+  assert.equal(app.count('WelcomeScreen'), 1)
+})
+
+test('de zichtbare gastknop behoudt de accountknoppen en opent de gastroute', () => {
+  const calls = []
+  const react = {
+    createElement: (type, props, ...children) => ({ type, props: { ...props, children: children.flat() } }),
+    useState: initial => [initial, () => {}],
+  }
+  const modules = {
+    react: { ...react, default: react, __esModule: true },
+    'react-native': { View: 'View', Text: 'Text', ScrollView: 'ScrollView', StatusBar: 'StatusBar', Pressable: 'Pressable', Platform: { OS: 'android' }, StyleSheet: { create: value => value }, useWindowDimensions: () => ({ height: 800, width: 390, fontScale: 1 }) },
+    'react-native-safe-area-context': { useSafeAreaInsets: () => ({ top: 24, bottom: 24 }) },
+    '../components/Landscape': { Landscape: 'Landscape' }, '../components/PrimaryButton': { PrimaryButton: 'PrimaryButton' },
+  }
+  const compiled = ts.transpileModule(readFileSync(new URL('../src/features/auth/screens/WelcomeScreen.tsx', import.meta.url), 'utf8'), {
+    compilerOptions: { jsx: ts.JsxEmit.React, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, esModuleInterop: true },
+  }).outputText
+  const module = { exports: {} }
+  runInThisContext(`(function(require,module,exports){${compiled}\n})`)(name => {
+    if (!(name in modules)) throw Error(`Unexpected dependency: ${name}`)
+    return modules[name]
+  }, module, module.exports)
+  const tree = module.exports.WelcomeScreen({ theme: {}, onGuest: () => calls.push('guest'), onRegister: () => calls.push('register'), onLogin: () => calls.push('login') })
+  const nodes = node => !node || typeof node !== 'object' ? [] : Array.isArray(node) ? node.flatMap(nodes) : [node, ...nodes(node.props.children)]
+  const all = nodes(tree)
+  const guest = all.find(node => node.type === 'Pressable' && node.props.children.some(child => child.props?.children.includes('Doorgaan zonder inloggen')))
+  assert.equal(guest.props.accessibilityRole, 'button')
+  guest.props.onPress()
+  all.find(node => node.type === 'PrimaryButton').props.onPress()
+  all.find(node => node.type === 'Pressable' && node.props.onHoverIn).props.onPress()
+  assert.deepEqual(calls, ['guest', 'register', 'login'])
 })
 
 test('profielvervolgschermen behouden de navigatie en het actieve profielicoon', () => {

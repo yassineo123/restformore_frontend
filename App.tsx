@@ -99,7 +99,7 @@ export default function App() {
       motionEnabled={motionEnabled}
       theme={theme}
       pages={{
-        home: <HomeScreen theme={theme} plans={plans} message={message} onNewPlan={() => navigate('newPlan')} onRemovePlan={id => setPlans(current => current.filter(plan => plan.id !== id))}/>,
+        home: <HomeScreen theme={theme} plans={plans} message={message} onBack={back} onNewPlan={() => navigate('newPlan')} onRemovePlan={id => setPlans(current => current.filter(plan => plan.id !== id))}/>,
         routine,
         notifications: <NotificationsScreen theme={theme} enabled={notifications} read={read} onRead={setRead}/>,
         profile: <ProfileScreen theme={theme} profile={profile} onNavigate={navigate}/>,
