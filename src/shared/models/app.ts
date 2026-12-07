@@ -1,6 +1,6 @@
 export const tabOrder = ['home', 'routine', 'notifications', 'profile'] as const
 export type Tab = typeof tabOrder[number]
-export type Route = Tab | 'intro' | 'questions' | 'guidedPlan' | 'settings' | 'newPlan' | 'about' | 'editProfile' | 'feedback'
+export type Route = Tab | 'intro' | 'questions' | 'guidedPlan' | 'settings' | 'newPlan' | 'editPlan' | 'about' | 'editProfile' | 'feedback'
 export type Profile = { name: string; email: string }
 export type Plan = {
   id: string

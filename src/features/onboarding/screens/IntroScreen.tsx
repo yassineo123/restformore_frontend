@@ -7,14 +7,15 @@ import type { AppTheme } from '../../../shared/theme/appTheme'
 import { AmbientParticles } from '../../../shared/components/AmbientParticles'
 import { TabPageContext } from '../../../shared/components/TabPager'
 
-export function IntroScreen({ theme, onBack, onLater, onNext }: { theme: AppTheme; onBack: () => void; onLater: () => void; onNext: () => void }) {
+export function IntroScreen({ theme, onBack, onLater, onNext }: { theme: AppTheme; onBack?: () => void; onLater: () => void; onNext: () => void }) {
   const { height } = useWindowDimensions()
   const inTabPager = useContext(TabPageContext) !== undefined
+  const headerHeight = inTabPager ? 160 : Math.max(245, Math.min(height * 0.35, 300))
   return <Page theme={theme} header={
-    <View style={{ minHeight: Math.max(245, Math.min(height * 0.35, 300)), backgroundColor: inTabPager ? 'transparent' : theme.skyBottom }}>
+    <View style={{ minHeight: headerHeight, backgroundColor: inTabPager ? 'transparent' : theme.skyBottom }}>
       {inTabPager ? <AmbientParticles theme={theme}/> :
         <Landscape theme={theme.dark ? colors.dark : colors.light} sunrise skyContent={<AmbientParticles theme={theme}/>}/>}
-      <Header theme={theme} title="Een paar vragen." onBack={onBack} transparent minimumHeight={190}/>
+      <Header theme={theme} title="Een paar vragen." titleMarginTop={inTabPager ? 40 : 0} onBack={onBack} transparent minimumHeight={inTabPager ? 160 : 190}/>
     </View>
   }>
     <Text style={[ui.body, { color: theme.ink, fontSize: 17, lineHeight: 23, marginHorizontal: 8, marginTop: 8 }]}>Beantwoord een paar korte vragen over jouw gewoontes en rust.</Text>

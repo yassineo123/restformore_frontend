@@ -33,7 +33,7 @@ export function QuestionsScreen({ theme, answers, onAnswersChange, onBack, onCom
 
   const retry = () => { setIndex(0); setShowError(false); setAttempt(current => current + 1) }
   if (state.status !== 'ready' || !state.questions.length) {
-    return <Page theme={theme} header={<Header theme={theme} particles title="Introvragen" onBack={onBack} minimumHeight={230}/>}>
+    return <Page theme={theme} header={<Header theme={theme} particles title="Introvragen" minimumHeight={230}/>}>
       {state.status === 'loading' ? <View accessibilityLiveRegion="polite" style={{ alignItems: 'center', gap: 16, marginTop: 16 }}>
         <ActivityIndicator size="large" color={theme.primary} accessibilityLabel="Vragen laden"/>
         <Text style={[ui.body, { color: theme.muted }]}>De vragen worden geladen…</Text>
@@ -69,7 +69,7 @@ export function QuestionsScreen({ theme, answers, onAnswersChange, onBack, onCom
     onComplete(completedAnswers)
   }
 
-  return <Page theme={theme} header={<Header theme={theme} particles onBack={previous} minimumHeight={230}>
+  return <Page theme={theme} header={<Header theme={theme} particles minimumHeight={230}>
     <Text style={{ color: theme.ink, fontSize: 13, marginTop: 8 }}>Vraag {index + 1} van {questions.length}</Text>
     <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: questions.length, now: index + 1 }} style={{ height: 6, backgroundColor: theme.active, borderRadius: 3, marginTop: 8 }}><View style={{ width: `${(index + 1) / questions.length * 100}%`, height: 6, borderRadius: 3, backgroundColor: theme.primary }}/></View>
     <Text accessibilityRole="header" style={[ui.title, { color: theme.ink, marginTop: 14, fontSize: 29 }]}>Introvragen</Text>

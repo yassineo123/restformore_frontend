@@ -37,6 +37,7 @@ function createApp() {
     react,
     'react-native': { View: 'View', StatusBar: 'StatusBar', useColorScheme: () => 'light', Keyboard: { dismiss() {} },
       BackHandler: { addEventListener(event, callback) { backHandler = callback; return { remove() { backHandler = undefined } } } },
+      Linking: { getInitialURL: async () => null, addEventListener() { return { remove() {} } } },
     },
     'react-native-safe-area-context': { SafeAreaProvider: 'SafeAreaProvider' },
     './src/shared/components/AppUI': { BottomNavigation: 'BottomNavigation' },
@@ -46,6 +47,15 @@ function createApp() {
     './src/shared/theme/useAppTheme': { useAppTheme: () => theme },
     './src/shared/models/app': { tabOrder },
     './src/shared/services/deviceApps': { deviceApps: null },
+    './src/shared/services/supabase': { supabase: { auth: {
+      getSession: async () => ({ data: { session: null } }),
+      onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+    } } },
+    './src/features/auth/services/auth': {
+      authenticate: async () => ({ ok: false }),
+      exchangeAuthCode: async () => false,
+      signOut: async () => {},
+    },
   }
   const require = name => {
     if (name in modules) return modules[name]
@@ -93,7 +103,7 @@ test('hoofdnavigatie ontbreekt bij welkom en aanmelden en verschijnt eenmaal op 
   }
 })
 
-test('gasttoegang en terugknoppen behouden sessieplannen in de samengevoegde tabnavigatie', () => {
+test('gasttoegang en terugnavigatie behouden sessieplannen in de samengevoegde tabnavigatie', () => {
   const app = createApp()
   assert.equal(app.back(), false)
   app.enter()
@@ -106,11 +116,28 @@ test('gasttoegang en terugknoppen behouden sessieplannen in de samengevoegde tab
   assert.equal(app.get('TabPager').selected, 'profile')
   assert.equal(app.back(), true)
   assert.equal(app.get('TabPager').selected, 'home')
-  app.page('home').onBack()
+  assert.equal(app.page('home').onBack, undefined)
+  assert.equal(app.back(), true)
   app.enter()
   assert.equal(app.page('home').plans[0].id, saved.id)
   assert.equal(app.back(), true)
   assert.equal(app.count('WelcomeScreen'), 1)
+})
+
+test('plannen op Thuis openen met bestaande gegevens en worden bijgewerkt', () => {
+  const app = createApp()
+  const draft = { name: 'Avondrust', days: [1, 2], start: '22:00', end: '06:00', apps: ['Instagram'], reminder: true }
+  app.enter()
+  app.page('home').onNewPlan()
+  app.get('NewPlanScreen').onSave(draft)
+  const saved = app.page('home').plans[0]
+  app.page('home').onEditPlan(saved)
+  assert.deepEqual(app.get('NewPlanScreen').initialPlan, saved)
+  app.get('NewPlanScreen').onSave({ ...draft, name: 'Ochtendrust', days: [3], start: '21:00', end: '05:00', reminder: false })
+  const updated = app.page('home').plans[0]
+  assert.equal(updated.name, 'Ochtendrust')
+  assert.deepEqual(updated.days, [3])
+  assert.equal(updated.createdAt, saved.createdAt)
 })
 
 test('de zichtbare gastknop behoudt de accountknoppen en opent de gastroute', () => {
