@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react'
-import { BackHandler, Keyboard, StatusBar, useColorScheme, View } from 'react-native'
+import { BackHandler, Keyboard, Linking, StatusBar, useColorScheme, View } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { AuthScreen } from './src/features/auth/screens/AuthScreen'
+import { EmailConfirmationScreen } from './src/features/auth/screens/EmailConfirmationScreen'
 import { WelcomeScreen } from './src/features/auth/screens/WelcomeScreen'
 import { HomeScreen } from './src/features/home/screens/HomeScreen'
 import { NewPlanScreen } from './src/features/plans/screens/NewPlanScreen'
@@ -21,13 +22,17 @@ import { useMotionEnabled } from './src/shared/hooks/useMotionEnabled'
 import { colors } from './src/shared/theme/colors'
 import type { Appearance } from './src/shared/theme/appTheme'
 import { useAppTheme } from './src/shared/theme/useAppTheme'
-import { tabOrder, type Plan, type Profile, type Route, type Tab } from './src/shared/models/app'
+import { tabOrder, type Plan, type PlanDraft, type Profile, type Route, type Tab } from './src/shared/models/app'
 import { deviceApps } from './src/shared/services/deviceApps'
 import type { QuestionAnswer } from './src/shared/models/questionnaire'
+import { authenticate, exchangeAuthCode, signOut } from './src/features/auth/services/auth'
+import { supabase } from './src/shared/services/supabase'
+import type { Session } from '@supabase/supabase-js'
 
-type Screen = 'welcome' | 'login' | 'register' | 'app'
+type Screen = 'welcome' | 'login' | 'register' | 'emailConfirmation' | 'app'
 export default function App() {
   const [screen, setScreen] = useState<Screen>('welcome')
+  const [confirmationEmail, setConfirmationEmail] = useState('')
   const [routes, setRoutes] = useState<Route[]>(['home'])
   const [appearance, setAppearance] = useState<Appearance>('light')
   const system = useColorScheme()
@@ -35,6 +40,7 @@ export default function App() {
   const motionEnabled = useMotionEnabled()
   const theme = useAppTheme(colorScheme, motionEnabled)
   const [plans, setPlans] = useState<Plan[]>([])
+  const [editingPlanId, setEditingPlanId] = useState<string | null>(null)
   const [profile, setProfile] = useState<Profile>({ name: 'Yassine', email: 'yassine@voorbeeld.com' })
   const [notifications, setNotifications] = useState(true)
   const [read, setRead] = useState<string[]>([])
@@ -45,12 +51,21 @@ export default function App() {
   const [guidedPlanFinished, setGuidedPlanFinished] = useState(false)
   const [startedAt] = useState(() => Date.now())
   const [message, setMessage] = useState('')
+  const [session, setSession] = useState<Session | null>(null)
   const route = routes[routes.length - 1]
   const selectedTab = tabOrder.find(tab => tab === route)
   const activeTab = routes.reduce<Tab>((active, current) => tabOrder.find(tab => tab === current) ?? active, 'home')
   const navigate = (next: Route) => {
     setMessage('')
     setRoutes(current => [...current, next])
+  }
+  const openNewPlan = () => {
+    setEditingPlanId(null)
+    navigate('newPlan')
+  }
+  const openPlanEditor = (plan: Plan) => {
+    setEditingPlanId(plan.id)
+    navigate('editPlan')
   }
   const selectTab = (tab: Tab) => {
     Keyboard.dismiss()
@@ -73,6 +88,74 @@ export default function App() {
     return () => listener.remove()
   }, [screen, back])
 
+  useEffect(() => {
+    let mounted = true
+    void supabase.auth.getSession().then(({ data }) => {
+      if (!mounted) return
+      setSession(data.session)
+      if (data.session) {
+        setScreen('app')
+        setRoutes(['home'])
+      }
+    })
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (!mounted) return
+      setSession(nextSession)
+      if (nextSession) {
+        setScreen('app')
+        setRoutes(['home'])
+      } else {
+        setScreen('welcome')
+        setRoutes(['home'])
+      }
+    })
+    return () => {
+      mounted = false
+      subscription.unsubscribe()
+    }
+  }, [])
+
+  useEffect(() => {
+    const handleUrl = ({ url }: { url: string }) => {
+      void exchangeAuthCode(url).catch(() => {
+        setMessage('De e-mailbevestiging kon niet worden verwerkt. Open de link opnieuw.')
+      })
+    }
+    void Linking.getInitialURL().then(url => { if (url) handleUrl({ url }) })
+    const subscription = Linking.addEventListener('url', handleUrl)
+    return () => subscription.remove()
+  }, [])
+
+  useEffect(() => {
+    if (!session) return
+    const email = session.user.email ?? ''
+    const metadataName = session.user.user_metadata?.name
+    const name = typeof metadataName === 'string' && metadataName.trim() ? metadataName.trim() : email.split('@')[0] || 'Gebruiker'
+    setProfile({ name, email })
+  }, [session])
+
+  const handleAuthenticate = async (credentials: { mode: 'login' | 'register'; email: string; password: string }) => {
+    const result = await authenticate(credentials)
+    if (result.ok && result.confirmationRequired) {
+      setConfirmationEmail(credentials.email.trim())
+      setScreen('emailConfirmation')
+    } else if (result.ok && result.authenticated) {
+      setScreen('app')
+      setRoutes(['home'])
+    }
+    return result
+  }
+
+  const handleSignOut = async () => {
+    await signOut()
+    setPlans([])
+    setAnswers([])
+    setQuestionnaireCompleted(false)
+    setGuidedPlanFinished(false)
+    setScreen('welcome')
+    setRoutes(['home'])
+  }
+
   const completeQuestionnaire = (value: QuestionAnswer[]) => {
     setAnswers(value)
     setQuestionnaireCompleted(true)
@@ -85,13 +168,14 @@ export default function App() {
 
   let content: React.ReactNode
   if (screen === 'welcome') content = <WelcomeScreen theme={colors.light} onRegister={() => setScreen('register')} onLogin={() => setScreen('login')} onGuest={() => { selectTab('home'); setScreen('app') }}/>
-  else if (screen === 'login' || screen === 'register') content = <AuthScreen key={screen} mode={screen} theme={colors.light} onBack={back} onSwitch={() => setScreen(screen === 'login' ? 'register' : 'login')}/>
+  else if (screen === 'emailConfirmation') content = <EmailConfirmationScreen theme={colors.light} email={confirmationEmail} onLogin={() => setScreen('login')} onBack={() => setScreen('welcome')}/>
+  else if (screen === 'login' || screen === 'register') content = <AuthScreen key={screen} mode={screen} theme={colors.light} onBack={back} onSwitch={() => setScreen(screen === 'login' ? 'register' : 'login')} onAuthenticate={handleAuthenticate}/>
   else if (selectedTab) {
     let routine: React.ReactNode
-    if (guidedPlanFinished) routine = <RoutineScreen theme={theme} plans={plans} startedAt={startedAt} onNewPlan={() => navigate('newPlan')}/>
+    if (guidedPlanFinished) routine = <RoutineScreen theme={theme} plans={plans} startedAt={startedAt} onEditPlan={openPlanEditor} onNewPlan={openNewPlan}/>
     else if (questionnaireCompleted) routine = <GuidedPlanScreen theme={theme} onFinish={finishGuidedPlan}/>
     else if (routineQuestionsOpen) routine = <QuestionsScreen theme={theme} answers={answers} onAnswersChange={setAnswers} onBack={() => setRoutineQuestionsOpen(false)} onComplete={completeQuestionnaire}/>
-    else routine = <IntroScreen theme={theme} onBack={() => selectTab('home')} onLater={() => selectTab('home')} onNext={() => setRoutineQuestionsOpen(true)}/>
+    else routine = <IntroScreen theme={theme} onLater={() => selectTab('home')} onNext={() => setRoutineQuestionsOpen(true)}/>
 
     content = <TabPager
       selected={selectedTab}
@@ -99,14 +183,19 @@ export default function App() {
       motionEnabled={motionEnabled}
       theme={theme}
       pages={{
-        home: <HomeScreen theme={theme} plans={plans} message={message} onBack={back} onNewPlan={() => navigate('newPlan')} onRemovePlan={id => setPlans(current => current.filter(plan => plan.id !== id))}/>,
+        home: <HomeScreen theme={theme} plans={plans} message={message} onEditPlan={openPlanEditor} onNewPlan={openNewPlan} onRemovePlan={id => setPlans(current => current.filter(plan => plan.id !== id))}/>,
         routine,
         notifications: <NotificationsScreen theme={theme} enabled={notifications} read={read} onRead={setRead}/>,
-        profile: <ProfileScreen theme={theme} profile={profile} onNavigate={navigate}/>,
+        profile: <ProfileScreen theme={theme} profile={profile} onNavigate={navigate} onSignOut={() => { void handleSignOut() }}/>,
       }}
     />
   } else switch (route) {
     case 'newPlan': content = <NewPlanScreen theme={theme} initialApps={selectedApps} onBack={back} onSave={draft => { const now = Date.now(); setPlans(current => [...current, { ...draft, id: `${now}-${current.length}`, createdAt: now }]); selectTab('home') }}/>; break
+    case 'editPlan': {
+      const editingPlan = plans.find(plan => plan.id === editingPlanId)
+      content = editingPlan ? <NewPlanScreen theme={theme} initialApps={selectedApps} initialPlan={editingPlan} onBack={back} onSave={(draft: PlanDraft) => { setPlans(current => current.map(plan => plan.id === editingPlan.id ? { ...plan, ...draft } : plan)); setEditingPlanId(null); back() }}/> : null
+      break
+    }
     case 'settings': content = <SettingsScreen theme={theme} appearance={appearance} colorScheme={colorScheme} onAppearance={setAppearance} notifications={notifications} onNotifications={setNotifications} selectedApps={selectedApps} onApps={setSelectedApps} onBack={back} onExit={() => { selectTab('home'); setScreen('welcome') }}/>; break
     case 'editProfile': content = <EditProfileScreen theme={theme} profile={profile} onBack={back} onSave={value => { setProfile(value); back() }}/>; break
     case 'about': content = <AboutScreen theme={theme} onBack={back}/>; break

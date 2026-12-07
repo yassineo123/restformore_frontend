@@ -7,10 +7,9 @@ import { PrimaryButton } from '../components/PrimaryButton'
 import { AuthFeedback, type AuthMessage } from '../components/AuthFeedback'
 import { FieldError } from '../components/FieldError'
 import { useFocusedFieldScroll } from '../hooks/useFocusedFieldScroll'
+import type { AuthCredentials, AuthResult } from '../services/auth'
 import type { Theme } from '../../../shared/theme/colors'
 
-export type AuthCredentials = { mode: 'login' | 'register'; email: string; password: string }
-export type AuthResult = { ok: boolean }
 type Field = 'email' | 'password' | 'confirmation'
 type FieldErrors = Partial<Record<Field, string>>
 type Props = {
@@ -104,7 +103,8 @@ export function AuthScreen({ mode, theme, onBack, onSwitch, onAuthenticate }: Pr
     setMessage(null)
     try {
       const result = await onAuthenticate({ mode, email: values.email.trim(), password: values.password })
-      if (mounted.current && !result.ok) showMessage({ kind: 'error', text: register
+      if (mounted.current && result.message) showMessage(result.message)
+      else if (mounted.current && !result.ok) showMessage({ kind: 'error', text: register
         ? 'Registreren is niet gelukt. Controleer je gegevens.'
         : 'E-mailadres of wachtwoord is onjuist.' })
     } catch {
@@ -119,11 +119,11 @@ export function AuthScreen({ mode, theme, onBack, onSwitch, onAuthenticate }: Pr
     <View style={[styles.header, { paddingTop: insets.top + (compact ? 6 : 8), paddingBottom: compact ? 10 : 24 }]}>
       <Landscape theme={{ ...theme, ridgeFront: theme.skyBottom }} sunrise={register}/>
       <View style={styles.headerInner}>
+        <View style={styles.headerBalance}/>
+        <Text accessibilityRole="header" style={[styles.title, { color: theme.ink }]}>{register ? 'Registreren' : 'Inloggen'}</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="Terug naar welkom" onPress={onBack} style={styles.back}>
           <Svg width={22} height={22} viewBox="0 0 24 24"><Path d="M15 4 7 12l8 8" stroke={theme.ink} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none"/></Svg>
         </Pressable>
-        <Text accessibilityRole="header" style={[styles.title, { color: theme.ink }]}>{register ? 'Registreren' : 'Inloggen'}</Text>
-        <View style={styles.headerBalance}/>
       </View>
     </View>
     <ScrollView

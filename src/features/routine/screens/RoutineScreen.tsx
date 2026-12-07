@@ -5,7 +5,7 @@ import { Button, Card, Header, Page, ui } from '../../../shared/components/AppUI
 import { plansForDate, routineDate, weekdays, type Plan } from '../../../shared/models/app'
 import type { AppTheme } from '../../../shared/theme/appTheme'
 
-export function RoutineScreen({ theme, plans, startedAt, onNewPlan }: { theme: AppTheme; plans: Plan[]; startedAt: number; onNewPlan: () => void }) {
+export function RoutineScreen({ theme, plans, startedAt, onEditPlan, onNewPlan }: { theme: AppTheme; plans: Plan[]; startedAt: number; onEditPlan: (plan: Plan) => void; onNewPlan: () => void }) {
   const [day, setDay] = useState(1)
   const { fontScale } = useWindowDimensions()
   const date = routineDate(startedAt, day)
@@ -28,7 +28,7 @@ export function RoutineScreen({ theme, plans, startedAt, onNewPlan }: { theme: A
     })}</View>
   </Header>}>
     <Card theme={theme} style={{ minHeight: 224, paddingVertical: 20 }}><Text style={[ui.label, { color: theme.muted }]}>{isToday ? `VANDAAG · ${dateLabel}` : dateLabel}</Text>
-      {matching.map(plan => <View key={plan.id} style={[styles.plan, { borderColor: theme.divider }]}><CalendarDays color={theme.ink} size={23}/><View style={{ flex: 1 }}><Text style={{ color: theme.ink, fontWeight: '700', fontSize: 16 }}>{plan.name}</Text><Text style={{ color: theme.muted, fontSize: 14, marginTop: 4 }}>{plan.start} – {plan.end}</Text></View></View>)}
+      {matching.map(plan => <Pressable key={plan.id} accessibilityRole="button" accessibilityLabel={`Bewerk plan ${plan.name}`} onPress={() => onEditPlan(plan)} style={({ pressed }) => [styles.plan, { borderColor: theme.divider, opacity: pressed ? 0.7 : 1 }]}><CalendarDays color={theme.ink} size={23}/><View style={{ flex: 1 }}><Text style={{ color: theme.ink, fontWeight: '700', fontSize: 16 }}>{plan.name}</Text><Text style={{ color: theme.muted, fontSize: 14, marginTop: 4 }}>{plan.start} – {plan.end}</Text></View></Pressable>)}
       {!matching.length && <Text style={[ui.body, { color: theme.muted, marginTop: 14 }]}>Geen plannen voor deze dag.</Text>}
     </Card>
     <View style={{ marginTop: 20 }}><Button theme={theme} secondary title="Nieuw plan" onPress={onNewPlan}/></View>

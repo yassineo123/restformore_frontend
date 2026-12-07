@@ -46,17 +46,17 @@ export function Page({ theme, header, children, contentStyle, compact = false, f
   </FocusedFieldContext.Provider></KeyboardAvoidingView>
 }
 
-export function Header({ theme, title, eyebrow, onBack, children, tall = false, transparent = false, minimumHeight, particles = false, compact = false }: PropsWithChildren<{ theme: AppTheme; title?: string; eyebrow?: string; onBack?: () => void; tall?: boolean; transparent?: boolean; minimumHeight?: number; particles?: boolean; compact?: boolean }>) {
+export function Header({ theme, title, titleMarginTop = 0, eyebrow, onBack, children, tall = false, transparent = false, minimumHeight, particles = false, compact = false }: PropsWithChildren<{ theme: AppTheme; title?: string; titleMarginTop?: number; eyebrow?: string; onBack?: () => void; tall?: boolean; transparent?: boolean; minimumHeight?: number; particles?: boolean; compact?: boolean }>) {
   const insets = useSafeAreaInsets()
   const inTabPager = useContext(TabPageContext) !== undefined
   return <View style={{ paddingTop: insets.top + (compact ? 8 : 18), paddingBottom: compact ? 36 : 46, minHeight: minimumHeight !== undefined ? minimumHeight + insets.top : compact ? undefined : (tall ? 340 : 205) + insets.top, justifyContent: compact ? 'center' : undefined }}>
     {!inTabPager && !transparent && <Sky theme={theme}/>}
     {particles && <AmbientParticles theme={theme}/>}
-    <View style={[styles.headerContent, compact && { flexDirection: 'row', alignItems: 'center', gap: 12 }, { paddingLeft: (compact ? 16 : 28) + insets.left, paddingRight: (compact ? 16 : 28) + insets.right }]}>
-      {onBack && <Pressable accessibilityRole="button" accessibilityLabel="Terug" onPress={onBack} style={[styles.back, compact && { marginBottom: 0 }, { backgroundColor: theme.backButton }]}><ChevronLeft size={26} color={theme.ink}/></Pressable>}
+    <View style={[styles.headerContent, compact && { flexDirection: 'row', alignItems: 'center', gap: 12 }, { paddingLeft: (compact ? 16 : 28) + insets.left, paddingRight: (compact ? 16 : 28) + insets.right + (onBack ? 56 : 0) }]}>
       {eyebrow && <Text style={{ color: theme.ink, fontSize: 14, marginBottom: 8, marginTop: onBack ? 0 : 18 }}>{eyebrow}</Text>}
-      {title && <Text accessibilityRole="header" style={[ui.title, compact && { flex: 1, fontSize: 34 }, { color: theme.ink }]}>{title}</Text>}
+      {title && <Text accessibilityRole="header" style={[ui.title, compact && { flex: 1, fontSize: 34 }, { color: theme.ink, marginTop: titleMarginTop }]}>{title}</Text>}
       {children}
+      {onBack && <Pressable accessibilityRole="button" accessibilityLabel="Terug" onPress={onBack} style={[styles.back, styles.backTopRight, { backgroundColor: theme.backButton }]}><ChevronLeft size={26} color={theme.ink}/></Pressable>}
     </View>
   </View>
 }
@@ -114,7 +114,7 @@ export function Notice({ theme, children }: PropsWithChildren<{ theme: AppTheme 
 
 const styles = StyleSheet.create({
   tabSheet: { marginHorizontal: 10 },
-  sheet: { flexGrow: 1, marginTop: -24, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 28 }, content: { width: '100%', maxWidth: 560, alignSelf: 'center', flexGrow: 1 }, headerContent: { width: '100%', maxWidth: 616, alignSelf: 'center' }, back: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginBottom: 18 },
+  sheet: { flexGrow: 1, marginTop: -24, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 28 }, content: { width: '100%', maxWidth: 560, alignSelf: 'center', flexGrow: 1 }, headerContent: { width: '100%', maxWidth: 616, alignSelf: 'center', position: 'relative' }, back: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginBottom: 18 }, backTopRight: { position: 'absolute', top: 0, right: 12, marginBottom: 0 },
   nav: { flexDirection: 'row', width: '100%', maxWidth: 604, alignSelf: 'center' }, tab: { flex: 1, minHeight: 72, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 }, navIcon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginBottom: 3 },
   button: { minHeight: 56, borderRadius: 32, borderWidth: 1.5, paddingVertical: 14, paddingHorizontal: 24, alignItems: 'center', justifyContent: 'center' }, card: { borderWidth: 1, borderRadius: 26, paddingHorizontal: 18 }, menu: { minHeight: 60, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }, menuIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' }, field: { borderWidth: 1, borderRadius: 21, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20 }, input: { flex: 1, minWidth: 0, minHeight: 56, paddingVertical: 16, fontSize: 15, lineHeight: 22 }, toggle: { minHeight: 64, paddingVertical: 12, flexDirection: 'row', gap: 12, alignItems: 'center' }, chip: { minHeight: 44, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 24, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
 })

@@ -2,22 +2,22 @@ import React, { useState } from 'react'
 import { Keyboard, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Button, Field, Header, Page, Toggle, ui } from '../../../shared/components/AppUI'
-import { validatePlan, type PlanDraft } from '../../../shared/models/app'
+import { validatePlan, type Plan, type PlanDraft } from '../../../shared/models/app'
 import type { AppTheme } from '../../../shared/theme/appTheme'
 import { AppSelectionField } from '../components/AppSelectionField'
 import { TimeField } from '../components/TimeField'
 
 const weekdays = [{ day: 1, label: 'ma' }, { day: 2, label: 'di' }, { day: 3, label: 'wo' }, { day: 4, label: 'do' }, { day: 5, label: 'vr' }, { day: 6, label: 'za' }, { day: 0, label: 'zo' }]
 
-export function NewPlanScreen({ theme, onBack, onSave, initialApps }: { theme: AppTheme; onBack: () => void; onSave: (plan: PlanDraft) => void; initialApps: string[] }) {
+export function NewPlanScreen({ theme, onBack, onSave, initialApps, initialPlan }: { theme: AppTheme; onBack: () => void; onSave: (plan: PlanDraft) => void; initialApps: string[]; initialPlan?: Plan }) {
   const { height } = useWindowDimensions()
   const insets = useSafeAreaInsets()
-  const [name, setName] = useState('')
-  const [days, setDays] = useState([1, 2, 3, 4, 5])
-  const [start, setStart] = useState('22:00')
-  const [end, setEnd] = useState('06:00')
-  const [apps, setApps] = useState(initialApps)
-  const [reminder, setReminder] = useState(true)
+  const [name, setName] = useState(initialPlan?.name ?? '')
+  const [days, setDays] = useState(initialPlan?.days ?? [1, 2, 3, 4, 5])
+  const [start, setStart] = useState(initialPlan?.start ?? '22:00')
+  const [end, setEnd] = useState(initialPlan?.end ?? '06:00')
+  const [apps, setApps] = useState(initialPlan?.apps ?? initialApps)
+  const [reminder, setReminder] = useState(initialPlan?.reminder ?? true)
   const [error, setError] = useState('')
   const [viewportHeight, setViewportHeight] = useState(height)
   const availableHeight = viewportHeight - insets.top - insets.bottom
