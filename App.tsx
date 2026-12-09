@@ -7,7 +7,7 @@ import { WelcomeScreen } from './src/features/auth/screens/WelcomeScreen'
 import { HomeScreen } from './src/features/home/screens/HomeScreen'
 import { NewPlanScreen } from './src/features/plans/screens/NewPlanScreen'
 import { RoutineScreen } from './src/features/routine/screens/RoutineScreen'
-import { NotificationsScreen } from './src/features/notifications/screens/NotificationsScreen'
+import { notificationCount, NotificationsScreen } from './src/features/notifications/screens/NotificationsScreen'
 import { ProfileScreen } from './src/features/profile/screens/ProfileScreen'
 import { EditProfileScreen } from './src/features/profile/screens/EditProfileScreen'
 import { AboutScreen } from './src/features/profile/screens/AboutScreen'
@@ -207,6 +207,6 @@ export default function App() {
   return <SafeAreaProvider>{screen === 'app' ? <View style={{ flex: 1, backgroundColor: theme.surface }}>
     <StatusBar barStyle={theme.dark ? 'light-content' : 'dark-content'}/>
     <View style={{ flex: 1 }}>{content}</View>
-    <BottomNavigation theme={theme} selected={activeTab} onSelect={selectTab}/>
+    <BottomNavigation theme={theme} selected={activeTab} onSelect={selectTab} notificationCount={notifications ? Math.max(0, notificationCount - read.length) : 0}/>
   </View> : content}</SafeAreaProvider>
 }

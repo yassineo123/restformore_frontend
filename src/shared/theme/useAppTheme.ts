@@ -18,15 +18,17 @@ export function useAppTheme(scheme: AppColorScheme, motionEnabled: boolean) {
 
   useLayoutEffect(() => {
     if (!motionEnabled) {
+      currentMix.current = target
       progress.setValue(target)
+      setMix(target)
       return
     }
-    if (currentMix.current === target) return
+    if (Math.abs(currentMix.current - target) < 0.001) return
 
     const animation = Animated.timing(progress, {
       toValue: target,
-      duration: 1000,
-      easing: Easing.inOut(Easing.quad),
+      duration: 120,
+      easing: Easing.linear,
       useNativeDriver: false,
       isInteraction: false,
     })
