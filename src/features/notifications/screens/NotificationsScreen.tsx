@@ -8,6 +8,7 @@ const groups = [
   { title: 'VANDAAG', items: [{ id: 'night', icon: Moon, time: '21:30' }, { id: 'plan', icon: CalendarDays, time: '08:00' }, { id: 'done', icon: Check, time: '07:55' }] },
   { title: 'GISTEREN', items: [{ id: 'card', icon: CreditCard, time: '18:03' }, { id: 'profile', icon: UserRound, time: '17:48' }] },
 ]
+export const notificationCount = groups.reduce((count, group) => count + group.items.length, 0)
 export function NotificationsScreen({ theme, read, onRead, enabled = true }: { theme: AppTheme; read: string[]; onRead: (ids: string[]) => void; enabled?: boolean }) {
   const { width } = useWindowDimensions()
   const [opened, setOpened] = useState<string>()

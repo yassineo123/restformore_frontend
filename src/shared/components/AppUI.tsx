@@ -68,13 +68,20 @@ const tabItems: Record<Tab, { label: string; icon: LucideIcon }> = {
   profile: { label: 'Profiel', icon: UserRound },
 }
 
-export function BottomNavigation({ theme, selected, onSelect }: { theme: AppTheme; selected: Tab; onSelect: (tab: Tab) => void }) {
+export function BottomNavigation({ theme, selected, onSelect, notificationCount = 0 }: { theme: AppTheme; selected: Tab; onSelect: (tab: Tab) => void; notificationCount?: number }) {
   const insets = useSafeAreaInsets()
   return <View style={{ backgroundColor: theme.surface, borderTopWidth: 1, borderTopColor: theme.divider, paddingBottom: Math.max(insets.bottom, 8), paddingLeft: insets.left, paddingRight: insets.right }}><View style={styles.nav}>
     {tabOrder.map(tab => {
       const { label, icon: Icon } = tabItems[tab]
       const isSelected = selected === tab
-      return <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected: isSelected }} accessibilityLabel={label} onPress={() => onSelect(tab)} style={styles.tab}><View style={styles.navIcon}><Icon color={theme.ink} size={27} strokeWidth={isSelected ? 2.8 : 1.8}/></View><Text style={{ color: theme.ink, fontSize: 11, textAlign: 'center', fontWeight: isSelected ? '700' : '400' }}>{label}</Text></Pressable>
+      const hasUnreadNotifications = tab === 'notifications' && notificationCount > 0
+      const isFilled = isSelected && tab !== 'routine'
+      const strokeWidth = isSelected ? 2.8 : 1.8
+      return <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected: isSelected }} accessibilityLabel={hasUnreadNotifications ? label + ', ' + notificationCount + ' ongelezen' : label} onPress={() => onSelect(tab)} style={styles.tab}><View style={styles.navIcon}>
+        <Icon color={theme.ink} size={30} strokeWidth={strokeWidth} fill={isFilled ? theme.ink : 'none'}/>
+        {isSelected && tab === 'home' && <View pointerEvents="none" style={[styles.homeDoor, { backgroundColor: theme.surface }]}/>}
+        {hasUnreadNotifications && <View accessibilityElementsHidden style={[styles.notificationBadge, { backgroundColor: theme.error, borderColor: theme.surface }]}><Text style={{ color: theme.primaryText, fontSize: 10, fontWeight: '800', lineHeight: 13 }}>{notificationCount > 99 ? '99+' : notificationCount}</Text></View>}
+      </View><Text style={{ color: theme.ink, fontSize: 11, textAlign: 'center', fontWeight: isSelected ? '700' : '400' }}>{label}</Text></Pressable>
     })}
   </View></View>
 }
@@ -115,6 +122,6 @@ export function Notice({ theme, children }: PropsWithChildren<{ theme: AppTheme 
 const styles = StyleSheet.create({
   tabSheet: { marginHorizontal: 10 },
   sheet: { flexGrow: 1, marginTop: -24, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 28 }, content: { width: '100%', maxWidth: 560, alignSelf: 'center', flexGrow: 1 }, headerContent: { width: '100%', maxWidth: 616, alignSelf: 'center', position: 'relative' }, back: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginBottom: 18 }, backTopRight: { position: 'absolute', top: 0, right: 12, marginBottom: 0 },
-  nav: { flexDirection: 'row', width: '100%', maxWidth: 604, alignSelf: 'center' }, tab: { flex: 1, minHeight: 72, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 }, navIcon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginBottom: 3 },
+  nav: { flexDirection: 'row', width: '100%', maxWidth: 604, alignSelf: 'center' }, tab: { flex: 1, minHeight: 72, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 }, navIcon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginBottom: 3, position: 'relative' }, homeDoor: { position: 'absolute', left: 19.5, bottom: 8, width: 5, height: 10 }, notificationBadge: { position: 'absolute', top: -1, right: 1, minWidth: 19, height: 19, paddingHorizontal: 3, borderRadius: 10, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   button: { minHeight: 56, borderRadius: 32, borderWidth: 1.5, paddingVertical: 14, paddingHorizontal: 24, alignItems: 'center', justifyContent: 'center' }, card: { borderWidth: 1, borderRadius: 26, paddingHorizontal: 18 }, menu: { minHeight: 60, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }, menuIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' }, field: { borderWidth: 1, borderRadius: 21, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20 }, input: { flex: 1, minWidth: 0, minHeight: 56, paddingVertical: 16, fontSize: 15, lineHeight: 22 }, toggle: { minHeight: 64, paddingVertical: 12, flexDirection: 'row', gap: 12, alignItems: 'center' }, chip: { minHeight: 44, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 24, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
 })
