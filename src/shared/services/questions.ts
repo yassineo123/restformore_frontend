@@ -68,7 +68,8 @@ export async function getQuestions(signal?: AbortSignal): Promise<Question[]> {
   else signal?.addEventListener('abort', abort, { once: true })
   const timeout = setTimeout(abort, 10000)
   try {
-    const response = await fetch(`${baseUrl}/api/question`, {
+    const path = process.env.EXPO_PUBLIC_QUESTION_PATH ?? '/api/question'
+    const response = await fetch(`${baseUrl}${path.startsWith('/') ? path : `/${path}`}`, {
       headers: { Accept: 'application/json' },
       signal: controller.signal,
     })

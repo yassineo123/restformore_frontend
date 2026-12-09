@@ -25,9 +25,8 @@ import { useAppTheme } from './src/shared/theme/useAppTheme'
 import { tabOrder, type Plan, type PlanDraft, type Profile, type Route, type Tab } from './src/shared/models/app'
 import { deviceApps } from './src/shared/services/deviceApps'
 import type { QuestionAnswer } from './src/shared/models/questionnaire'
-import { authenticate, exchangeAuthCode, signOut } from './src/features/auth/services/auth'
-import { supabase } from './src/shared/services/supabase'
-import type { Session } from '@supabase/supabase-js'
+import { authenticate, exchangeAuthCode, getCurrentSession, signOut, type AuthSession } from './src/features/auth/services/auth'
+import { createPlan, deletePlan, getPlans, updatePlan } from './src/features/plans/services/plans'
 
 type Screen = 'welcome' | 'login' | 'register' | 'emailConfirmation' | 'app'
 export default function App() {
@@ -51,7 +50,7 @@ export default function App() {
   const [guidedPlanFinished, setGuidedPlanFinished] = useState(false)
   const [startedAt] = useState(() => Date.now())
   const [message, setMessage] = useState('')
-  const [session, setSession] = useState<Session | null>(null)
+  const [session, setSession] = useState<AuthSession | null>(null)
   const route = routes[routes.length - 1]
   const selectedTab = tabOrder.find(tab => tab === route)
   const activeTab = routes.reduce<Tab>((active, current) => tabOrder.find(tab => tab === current) ?? active, 'home')
@@ -90,34 +89,37 @@ export default function App() {
 
   useEffect(() => {
     let mounted = true
-    void supabase.auth.getSession().then(({ data }) => {
-      if (!mounted) return
-      setSession(data.session)
-      if (data.session) {
-        setScreen('app')
-        setRoutes(['home'])
-      }
+    void (typeof getCurrentSession === 'function' ? getCurrentSession() : Promise.resolve(null)).then(current => {
+      if (!mounted || !current) return
+      setSession(current)
+      setScreen('app')
+      setRoutes(['home'])
     })
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      if (!mounted) return
-      setSession(nextSession)
-      if (nextSession) {
-        setScreen('app')
-        setRoutes(['home'])
-      } else {
-        setScreen('welcome')
-        setRoutes(['home'])
-      }
-    })
-    return () => {
-      mounted = false
-      subscription.unsubscribe()
-    }
+    return () => { mounted = false }
   }, [])
 
   useEffect(() => {
+    if (!session) { setPlans([]); return }
+    let mounted = true
+    void getPlans().then(value => {
+      if (mounted) setPlans(value)
+    }).catch(() => {
+      if (mounted) setMessage('De plannen konden niet worden geladen.')
+    })
+    return () => { mounted = false }
+  }, [session])
+
+  useEffect(() => {
     const handleUrl = ({ url }: { url: string }) => {
-      void exchangeAuthCode(url).catch(() => {
+      void exchangeAuthCode(url).then(handled => {
+        if (!handled) return
+        return getCurrentSession().then(current => {
+          if (!current) return
+          setSession(current)
+          setScreen('app')
+          setRoutes(['home'])
+        })
+      }).catch(() => {
         setMessage('De e-mailbevestiging kon niet worden verwerkt. Open de link opnieuw.')
       })
     }
@@ -129,8 +131,7 @@ export default function App() {
   useEffect(() => {
     if (!session) return
     const email = session.user.email ?? ''
-    const metadataName = session.user.user_metadata?.name
-    const name = typeof metadataName === 'string' && metadataName.trim() ? metadataName.trim() : email.split('@')[0] || 'Gebruiker'
+    const name = session.user.name?.trim() || email.split('@')[0] || 'Gebruiker'
     setProfile({ name, email })
   }, [session])
 
@@ -140,6 +141,7 @@ export default function App() {
       setConfirmationEmail(credentials.email.trim())
       setScreen('emailConfirmation')
     } else if (result.ok && result.authenticated) {
+      setSession(result.session ?? { user: { email: credentials.email.trim() } })
       setScreen('app')
       setRoutes(['home'])
     }
@@ -154,6 +156,38 @@ export default function App() {
     setGuidedPlanFinished(false)
     setScreen('welcome')
     setRoutes(['home'])
+  }
+
+  const savePlan = async (draft: PlanDraft) => {
+    try {
+      if (!session) {
+        if (editingPlanId) {
+          setPlans(current => current.map(plan => plan.id === editingPlanId ? { ...plan, ...draft } : plan))
+        } else {
+          const now = Date.now()
+          setPlans(current => [...current, { ...draft, id: `${now}-${current.length}`, createdAt: now }])
+        }
+      } else if (editingPlanId) {
+        const saved = await updatePlan(editingPlanId, draft)
+        setPlans(current => current.map(plan => plan.id === editingPlanId ? saved : plan))
+      } else {
+        const saved = await createPlan(draft)
+        setPlans(current => [...current, saved])
+      }
+      setEditingPlanId(null)
+      selectTab('home')
+    } catch {
+      setMessage('Het plan kon niet worden opgeslagen. Probeer het opnieuw.')
+    }
+  }
+
+  const removePlan = async (id: string) => {
+    try {
+      if (session) await deletePlan(id)
+      setPlans(current => current.filter(plan => plan.id !== id))
+    } catch {
+      setMessage('Het plan kon niet worden verwijderd. Probeer het opnieuw.')
+    }
   }
 
   const completeQuestionnaire = (value: QuestionAnswer[]) => {
@@ -183,17 +217,17 @@ export default function App() {
       motionEnabled={motionEnabled}
       theme={theme}
       pages={{
-        home: <HomeScreen theme={theme} plans={plans} message={message} onEditPlan={openPlanEditor} onNewPlan={openNewPlan} onRemovePlan={id => setPlans(current => current.filter(plan => plan.id !== id))}/>,
+        home: <HomeScreen theme={theme} plans={plans} message={message} onEditPlan={openPlanEditor} onNewPlan={openNewPlan} onRemovePlan={id => { void removePlan(id) }}/>,
         routine,
         notifications: <NotificationsScreen theme={theme} enabled={notifications} read={read} onRead={setRead}/>,
         profile: <ProfileScreen theme={theme} profile={profile} onNavigate={navigate} onSignOut={() => { void handleSignOut() }}/>,
       }}
     />
   } else switch (route) {
-    case 'newPlan': content = <NewPlanScreen theme={theme} initialApps={selectedApps} onBack={back} onSave={draft => { const now = Date.now(); setPlans(current => [...current, { ...draft, id: `${now}-${current.length}`, createdAt: now }]); selectTab('home') }}/>; break
+    case 'newPlan': content = <NewPlanScreen theme={theme} initialApps={selectedApps} onBack={back} onSave={draft => { void savePlan(draft) }}/>; break
     case 'editPlan': {
       const editingPlan = plans.find(plan => plan.id === editingPlanId)
-      content = editingPlan ? <NewPlanScreen theme={theme} initialApps={selectedApps} initialPlan={editingPlan} onBack={back} onSave={(draft: PlanDraft) => { setPlans(current => current.map(plan => plan.id === editingPlan.id ? { ...plan, ...draft } : plan)); setEditingPlanId(null); back() }}/> : null
+      content = editingPlan ? <NewPlanScreen theme={theme} initialApps={selectedApps} initialPlan={editingPlan} onBack={back} onSave={draft => { void savePlan(draft) }}/> : null
       break
     }
     case 'settings': content = <SettingsScreen theme={theme} appearance={appearance} colorScheme={colorScheme} onAppearance={setAppearance} notifications={notifications} onNotifications={setNotifications} selectedApps={selectedApps} onApps={setSelectedApps} onBack={back} onExit={() => { selectTab('home'); setScreen('welcome') }}/>; break
