@@ -28,7 +28,9 @@ Pas `App.tsx` aan om het startscherm te wijzigen. Controleer de TypeScript-code 
 
 Een actueel overzicht van de aanwezige functionaliteiten staat in [FEATURES.md](./FEATURES.md).
 
-Met ‘Doorgaan zonder inloggen’ op het welkomstscherm kun je direct het hoofdscherm bekijken. Hiervoor is geen backend nodig. De Android-terugknop op Thuis brengt je terug naar het welkomstscherm. De zichtbare terugpijl is verwijderd. De volledige appnavigatie uit dev is aangesloten; plannen blijven tijdens het navigeren bewaard voor de huidige sessie.
+Het welkomstscherm biedt ‘Begin’ voor registratie en ‘Ik heb al een account’ voor inloggen. De knop ‘Doorgaan zonder inloggen’ is verwijderd. Tijdens het opstarten blijft een splashscreen met het RFM-logo zichtbaar tot sessieherstel en, bij een geldige sessie, het laden van de plannen klaar zijn. Een eventuele e-mailbevestigingslink wordt eerst verwerkt. Daarna opent Welkom of direct Thuis. Er is geen vaste wachttijd. De Android-terugknop op Thuis brengt je terug naar het welkomstscherm.
+
+Voor eigen Android- en iOS-builds is hetzelfde logo op een witte achtergrond ingesteld via `expo-splash-screen`. Wijzigingen aan dit native opstartscherm vereisen een nieuwe app-build. Expo Go toont bij het native opstarten zijn eigen weergave; het splashscreen tijdens sessieherstel werkt wel binnen de app. De native weergave is nog niet op een telefoon geverifieerd.
 
 ## Aanmeldformulier
 
@@ -42,7 +44,7 @@ Voer voor de profielbasis de SQL-migratie uit via de Supabase SQL Editor: [001_p
 
 ## Schermen bekijken
 
-Open op het welkomstscherm **Doorgaan zonder inloggen**. De onderste navigatie verbindt Thuis, Routine, Notificaties en Profiel. De plusknop bij **Mijn plannen** opent het planformulier. Via **Profiel** zijn de introvragen, instellingen, gegevens aanpassen, Over RFM en feedback bereikbaar. Kies **Nacht** in de instellingen voor de donkere weergave, of laat de app de apparaatinstelling volgen.
+Log in via **Ik heb al een account** op het welkomstscherm, of maak een account via **Begin**. Hiervoor moet de backend bereikbaar zijn. Een bestaande geldige sessie opent Thuis automatisch. De onderste navigatie verbindt Thuis, Routine, Notificaties en Profiel. De plusknop bij **Mijn plannen** opent het planformulier. Via **Profiel** zijn de introvragen, instellingen, gegevens aanpassen, Over RFM en feedback bereikbaar. Kies **Nacht** in de instellingen voor de donkere weergave, of laat de app de apparaatinstelling volgen.
 
 Plannen op Thuis en Routine kunnen worden geopend om ze te bewerken. Voor ingelogde gebruikers worden plannen geladen, aangemaakt, gewijzigd en verwijderd via de Plans-controller; voor gasten blijven ze tijdelijk lokaal beschikbaar. Het formulier wordt gevuld met de bestaande gegevens. De Routine-intro gebruikt de onderste navigatie en heeft geen aparte terugpijl.
 
@@ -97,4 +99,4 @@ npm run typecheck
 npm test
 ```
 
-De tests controleren gasttoegang en navigatie, de aanmeldvalidatie en meldingen, toetsenbordscrollen, planinvoer en de toewijzing van plannen aan routinedagen, inclusief plannen die over middernacht lopen.
+De tests controleren opstarten en sessieherstel, navigatie na aanmelden, de aanmeldvalidatie en meldingen, toetsenbordscrollen, planinvoer en de toewijzing van plannen aan routinedagen, inclusief plannen die over middernacht lopen.

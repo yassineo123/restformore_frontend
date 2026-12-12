@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { BackHandler, Keyboard, Linking, StatusBar, useColorScheme, View } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
+import * as NativeSplashScreen from 'expo-splash-screen'
 import { AuthScreen } from './src/features/auth/screens/AuthScreen'
 import { EmailConfirmationScreen } from './src/features/auth/screens/EmailConfirmationScreen'
+import { SplashScreen } from './src/features/auth/screens/SplashScreen'
 import { WelcomeScreen } from './src/features/auth/screens/WelcomeScreen'
 import { HomeScreen } from './src/features/home/screens/HomeScreen'
 import { NewPlanScreen } from './src/features/plans/screens/NewPlanScreen'
@@ -29,8 +31,13 @@ import { authenticate, exchangeAuthCode, getCurrentSession, signOut, type AuthSe
 import { createPlan, deletePlan, getPlans, updatePlan } from './src/features/plans/services/plans'
 
 type Screen = 'welcome' | 'login' | 'register' | 'emailConfirmation' | 'app'
+
+void NativeSplashScreen.preventAutoHideAsync().catch(() => {})
+const hideNativeSplash = () => { void NativeSplashScreen.hideAsync().catch(() => {}) }
+
 export default function App() {
   const [screen, setScreen] = useState<Screen>('welcome')
+  const [isInitializing, setIsInitializing] = useState(true)
   const [confirmationEmail, setConfirmationEmail] = useState('')
   const [routes, setRoutes] = useState<Route[]>(['home'])
   const [appearance, setAppearance] = useState<Appearance>('light')
@@ -51,6 +58,8 @@ export default function App() {
   const [startedAt] = useState(() => Date.now())
   const [message, setMessage] = useState('')
   const [session, setSession] = useState<AuthSession | null>(null)
+  const [loadedPlansFor, setLoadedPlansFor] = useState<AuthSession | null>(null)
+  const isLoading = isInitializing || (session !== null && loadedPlansFor !== session)
   const route = routes[routes.length - 1]
   const selectedTab = tabOrder.find(tab => tab === route)
   const activeTab = routes.reduce<Tab>((active, current) => tabOrder.find(tab => tab === current) ?? active, 'home')
@@ -80,21 +89,32 @@ export default function App() {
   }, [screen, routes.length, route, routineQuestionsOpen])
   useEffect(() => {
     const listener = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (isLoading) return true
       if (screen === 'welcome') return false
       back()
       return true
     })
     return () => listener.remove()
-  }, [screen, back])
+  }, [screen, back, isLoading])
 
   useEffect(() => {
     let mounted = true
-    void (typeof getCurrentSession === 'function' ? getCurrentSession() : Promise.resolve(null)).then(current => {
-      if (!mounted || !current) return
-      setSession(current)
-      setScreen('app')
-      setRoutes(['home'])
-    })
+    const initialize = async () => {
+      try {
+        const url = await Linking.getInitialURL()
+        if (url) await exchangeAuthCode(url)
+        const current = await getCurrentSession()
+        if (!mounted || !current) return
+        setSession(current)
+        setScreen('app')
+        setRoutes(['home'])
+      } catch {
+        // Zonder herstelbare sessie blijft aanmelden via het welkomstscherm mogelijk.
+      } finally {
+        if (mounted) setIsInitializing(false)
+      }
+    }
+    void initialize()
     return () => { mounted = false }
   }, [])
 
@@ -105,6 +125,8 @@ export default function App() {
       if (mounted) setPlans(value)
     }).catch(() => {
       if (mounted) setMessage('De plannen konden niet worden geladen.')
+    }).finally(() => {
+      if (mounted) setLoadedPlansFor(session)
     })
     return () => { mounted = false }
   }, [session])
@@ -123,7 +145,6 @@ export default function App() {
         setMessage('De e-mailbevestiging kon niet worden verwerkt. Open de link opnieuw.')
       })
     }
-    void Linking.getInitialURL().then(url => { if (url) handleUrl({ url }) })
     const subscription = Linking.addEventListener('url', handleUrl)
     return () => subscription.remove()
   }, [])
@@ -150,6 +171,7 @@ export default function App() {
 
   const handleSignOut = async () => {
     await signOut()
+    setSession(null)
     setPlans([])
     setAnswers([])
     setQuestionnaireCompleted(false)
@@ -201,7 +223,8 @@ export default function App() {
   }
 
   let content: React.ReactNode
-  if (screen === 'welcome') content = <WelcomeScreen theme={colors.light} onRegister={() => setScreen('register')} onLogin={() => setScreen('login')} onGuest={() => { selectTab('home'); setScreen('app') }}/>
+  if (isLoading) content = <SplashScreen/>
+  else if (screen === 'welcome') content = <WelcomeScreen theme={colors.light} onRegister={() => setScreen('register')} onLogin={() => setScreen('login')}/>
   else if (screen === 'emailConfirmation') content = <EmailConfirmationScreen theme={colors.light} email={confirmationEmail} onLogin={() => setScreen('login')} onBack={() => setScreen('welcome')}/>
   else if (screen === 'login' || screen === 'register') content = <AuthScreen key={screen} mode={screen} theme={colors.light} onBack={back} onSwitch={() => setScreen(screen === 'login' ? 'register' : 'login')} onAuthenticate={handleAuthenticate}/>
   else if (selectedTab) {
@@ -238,9 +261,9 @@ export default function App() {
     case 'questions': content = <QuestionsScreen theme={theme} answers={answers} onAnswersChange={setAnswers} onBack={back} onComplete={value => { completeQuestionnaire(value); setRoutes([activeTab, 'guidedPlan']) }}/>; break
     case 'guidedPlan': content = <GuidedPlanScreen theme={theme} onFinish={finishGuidedPlan}/>; break
   }
-  return <SafeAreaProvider>{screen === 'app' ? <View style={{ flex: 1, backgroundColor: theme.surface }}>
+  return <SafeAreaProvider><View onLayout={hideNativeSplash} style={{ flex: 1, backgroundColor: '#FFFFFF' }}>{!isLoading && screen === 'app' ? <View style={{ flex: 1, backgroundColor: theme.surface }}>
     <StatusBar barStyle={theme.dark ? 'light-content' : 'dark-content'}/>
     <View style={{ flex: 1 }}>{content}</View>
     <BottomNavigation theme={theme} selected={activeTab} onSelect={selectTab} notificationCount={notifications ? Math.max(0, notificationCount - read.length) : 0}/>
-  </View> : content}</SafeAreaProvider>
+  </View> : content}</View></SafeAreaProvider>
 }
