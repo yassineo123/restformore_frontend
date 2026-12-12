@@ -2,6 +2,70 @@
 
 Dit document beschrijft geïmplementeerde functionaliteiten. Als een functionaliteit wordt verwijderd of teruggedraaid, blijft de beschrijving staan met de vermelding **verwijderd**. Als de functionaliteit terugkomt, wordt vermeld dat deze opnieuw aanwezig is. Geplande functies staan niet in dit overzicht.
 
+## Versiegeschiedenis
+
+**Huidige appversie: 1.0.50**, behorend bij commit `bb54e18` van 12 december 2026. Het nummer staat in [app.json](./app.json), [package.json](./package.json) en [package-lock.json](./package-lock.json). **Gewijzigd:** Profiel en Over RFM lezen nu het volledige versienummer uit de Expo-configuratie; de vaste tekst ‘Versie 1.0’ is vervangen.
+
+Op verzoek heeft iedere bestaande commit in de geschiedenis van de huidige branch `dev` een eigen nummer gekregen, inclusief commits uit samengevoegde branches, merges, testcommits en terugdraaiingen. De 51 nummers hieronder zijn **achteraf toegekend**. Het zijn geen bevestigde appwinkelreleases en de historische commits zelf zijn niet gewijzigd. De omschrijvingen zijn de oorspronkelijke commitberichten; een vermelding in deze tabel betekent niet dat die functionaliteit nu aanwezig of werkend is.
+
+De oudste commit krijgt **1.0.0**. Iedere volgende commit verhoogt het laatste getal met één, tot **1.0.50**. De tabel volgt de Git-volgorde van oud naar nieuw (`git log --reverse --date-order HEAD`). Bij toekomstige commits wordt het volgende vrije nummer gebruikt, hierna **1.0.51**; de bestaande toewijzingen blijven behouden. Er zijn geen Git-versietags aangemaakt.
+
+De oorspronkelijke configuratie gebruikte **0.0.0** voor het React-/Vite-/TypeScript-webproject vanaf 1 oktober 2026 (`f55099e`) en **1.0.0** voor de mobiele React Native-/Expo-app vanaf 15 november 2026 (`7256dee`). Dat mobiele nummer was tot deze nummering niet verhoogd. Het eerdere overzicht met alleen die twee nummers is vervangen door de toewijzing per commit hieronder. De webvoorbeeldbestanden zijn nog aanwezig; de actuele functionaliteit en beperkingen staan onder Mobiele app en Webvoorbeeld.
+
+| Versie | Commitdatum | Commit | Oorspronkelijke omschrijving |
+| --- | --- | --- | --- |
+| 1.0.0 | 2026-10-01 | `eea7232` | test commit |
+| 1.0.1 | 2026-10-01 | `f55099e` | dependencies geïnstalleerd ook, vite, react en typescript geïntegreerd |
+| 1.0.2 | 2026-10-01 | `818cd09` | test dev branch |
+| 1.0.3 | 2026-11-15 | `7256dee` | react native files gemaakt |
+| 1.0.4 | 2026-11-16 | `70ae343` | mappen structuur gemaakt, en app icon toegevoegd. |
+| 1.0.5 | 2026-11-19 | `08ccb93` | FEATURES.md toegevoegd, een bestand waar alle features in de app in komen te staan. |
+| 1.0.6 | 2026-11-19 | `cfd27c7` | inlog, registratie en welkomscherm toegevoegd. Ook kleine aanpassingen gemaakt tussen de inlog en registratie schermen zodat ze meer unique van elkaar lijken. |
+| 1.0.7 | 2026-11-19 | `044ec8c` | Merge pull request #2 from yassineo123/feat/src/registratie |
+| 1.0.8 | 2026-11-24 | `d633401` | dagmode schermen aangemaakt, zonder functionaliteit. |
+| 1.0.9 | 2026-11-24 | `8275fa8` | achtergrond sterren hetzelfde gemaakt op meerdere pagina's |
+| 1.0.10 | 2026-11-24 | `e9dcbac` | Merge pull request #3 from yassineo123/feat/src/homepage |
+| 1.0.11 | 2026-11-25 | `df96bb0` | statische questionaire aangemaakt |
+| 1.0.12 | 2026-11-25 | `7deaed7` | Merge pull request #4 from yassineo123/feat/src/questionaire |
+| 1.0.13 | 2026-11-25 | `e77b568` | Darkmode schermen geïmporteerd vanuit figma |
+| 1.0.14 | 2026-11-26 | `5d63f35` | letters vagen in bij de intro voor de questionaire |
+| 1.0.15 | 2026-11-26 | `3b3cb39` | development branch zonder test data. Voor nu niet werkend. |
+| 1.0.16 | 2026-11-26 | `a701606` | Revert "development branch zonder test data. Voor nu niet werkend." |
+| 1.0.17 | 2026-11-26 | `6deaaa1` | irritante animatie glitch gefixt voor de questionaire intro |
+| 1.0.18 | 2026-11-26 | `9938fbf` | overgang animatie in darkmode gemaakt voor questionaire |
+| 1.0.19 | 2026-11-27 | `5ec152d` | regel verte aangepast voor de inlog/registratie schermen. |
+| 1.0.20 | 2026-12-01 | `48a29c5` | login scherm ingekrompen |
+| 1.0.21 | 2026-12-01 | `7cab0ee` | Merge main in feat/src/schermen |
+| 1.0.22 | 2026-12-01 | `0126bc5` | Merge pull request #5 from yassineo123/feat/src/schermen |
+| 1.0.23 | 2026-12-01 | `cdb5573` | Merge pull request #6 from yassineo123/dev |
+| 1.0.24 | 2026-12-01 | `5f872b5` | Merge pull request #7 from yassineo123/main |
+| 1.0.25 | 2026-12-01 | `16db5c0` | Merge branch 'dev' of https://github.com/yassineo123/restformore_frontend into dev |
+| 1.0.26 | 2026-12-01 | `1c1529f` | Merge pull request #8 from yassineo123/feat/src/questionaire |
+| 1.0.27 | 2026-12-01 | `a2617c6` | Merge dev in feat/src/darkmode |
+| 1.0.28 | 2026-12-01 | `522645b` | Merge pull request #9 from yassineo123/feat/src/darkmode |
+| 1.0.29 | 2026-12-01 | `4296118` | sterren op het achtergrond van laag verwisseld, zodat ze niet meer op de grond en zon worden weergegeven. |
+| 1.0.30 | 2026-12-01 | `d4f935f` | Merge dev in feat/src/schermen |
+| 1.0.31 | 2026-12-01 | `b5266e5` | Merge pull request #10 from yassineo123/feat/src/schermen |
+| 1.0.32 | 2026-12-02 | `03a565d` | scherm achtergronden aangeast, en schermen kunnen nu geswiped worden. ook "time" gebruikt voor het plannen scherm zodat users geen onmogelijke tijden invullen. |
+| 1.0.33 | 2026-12-02 | `1b7719c` | plannen scherm compacter ingedeeld zodat users niet meer hoeven te scrollen. Ook een confirm message toegevoegd voor waneer er een plan gediscard word |
+| 1.0.34 | 2026-12-02 | `762f6d4` | achtergrond kaarten Thuis, Routine, Meldingen en Profiel iets smaller gemaakt voor betere overloop tussen de schermen |
+| 1.0.35 | 2026-12-02 | `bc6e08c` | routine scherm nummers veranderd naar dagen, weekend namen een kleur gegeven voor betere onderscheid. notificatie header compacter gemaakt. En bij "gegevens aanpassen" wordt het scherm nu naaarbeneden geschoven zodat users kunnen zien wat ze typen |
+| 1.0.36 | 2026-12-02 | `a9d3640` | registratie scherm velden uitgespreid zodat er niet zo veel witruimte is. |
+| 1.0.37 | 2026-12-04 | `031fc53` | menu iconen worden vet gedrukt als ze worden ingedrukt |
+| 1.0.38 | 2026-12-05 | `08826fe` | login/registatie schermen aangepast. Nu lijken de schermen meer op wat je zou zien op een profesionele app, zoals spotify |
+| 1.0.39 | 2026-12-05 | `1bab2b2` | doorgaan zonder inloggen knop toegevoegd, voor makkelijker developen |
+| 1.0.40 | 2026-12-05 | `a49a480` | Merge remote-tracking branch 'origin/dev' into feat/src/welkomscherm |
+| 1.0.41 | 2026-12-05 | `853b4b7` | Merge pull request #12 from yassineo123/feat/src/welkomscherm |
+| 1.0.42 | 2026-12-05 | `b0f3cd3` | Merge dev met behoud van welkom- en aanmeldschermen |
+| 1.0.43 | 2026-12-05 | `f18fed5` | Merge #13: Verbeter tabnavigatie, plannen en vragenlijstdata |
+| 1.0.44 | 2026-12-05 | `e6556ad` | Merge #14: Voeg de resterende testbranch samen met dev |
+| 1.0.45 | 2026-12-07 | `ce057ef` | feat: voeg auth en dynamische onboarding toe |
+| 1.0.46 | 2026-12-07 | `65794c4` | Merge feat/src/schermen into dev |
+| 1.0.47 | 2026-12-09 | `eb55b04` | feat: verbeter notificatiebadge en thema-overgang |
+| 1.0.48 | 2026-12-09 | `02ae27a` | Merge branch 'feat/src/schermen' into dev |
+| 1.0.49 | 2026-12-09 | `79744ba` | feat: koppel frontend aan backendcontrollers |
+| **1.0.50 — huidig** | 2026-12-12 | `bb54e18` | splash screen toegevoegd, voor wanneer de app inlaad |
+
 ## Mobiele app
 
 - **Startscherm:** toont de naam RestForMore en een korte welkomsttekst. Gewijzigd: het welkomstscherm bevat een landschap en knoppen naar registratie en inloggen, met dag- en nachtweergave volgens de apparaatinstelling. **Gewijzigd:** automatische nachtweergave is verwijderd; de schermen gebruiken voorlopig alleen dagmodus. Het landschap past zich aan de beschikbare schermruimte aan en houdt de zon rond. **Gewijzigd:** de achtergrond onderaan gebruikte dezelfde lichte kleur als de andere schermen, met daarop aangepaste tekst en knop; de achtergrondkleur is daarna gewijzigd naar `#B8764A` en vervolgens naar donkerbruin `#603A24` met lichte tekst en knop.

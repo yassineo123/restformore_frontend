@@ -3,7 +3,7 @@
     "name": "RestForMore",
     "slug": "restformore",
     "scheme": "restformore",
-    "version": "1.0.0",
+    "version": "1.0.50",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "icon": "./src/assets/images/app-icon.png",
