@@ -224,7 +224,7 @@ export default function App() {
 
   let content: React.ReactNode
   if (isLoading) content = <SplashScreen/>
-  else if (screen === 'welcome') content = <WelcomeScreen theme={colors.light} onRegister={() => setScreen('register')} onLogin={() => setScreen('login')}/>
+  else if (screen === 'welcome') content = <WelcomeScreen theme={colors.light} onRegister={() => setScreen('register')} onLogin={() => setScreen('login')} onGuest={() => { selectTab('home'); setScreen('app') }}/>
   else if (screen === 'emailConfirmation') content = <EmailConfirmationScreen theme={colors.light} email={confirmationEmail} onLogin={() => setScreen('login')} onBack={() => setScreen('welcome')}/>
   else if (screen === 'login' || screen === 'register') content = <AuthScreen key={screen} mode={screen} theme={colors.light} onBack={back} onSwitch={() => setScreen(screen === 'login' ? 'register' : 'login')} onAuthenticate={handleAuthenticate}/>
   else if (selectedTab) {

@@ -132,8 +132,11 @@ test('opstarten blijft op het splashscreen tot sessieherstel klaar is en blokkee
   await app.settle()
   assert.equal(app.count('SplashScreen'), 0)
   assert.equal(app.count('WelcomeScreen'), 1)
-  assert.equal(app.get('WelcomeScreen').onGuest, undefined)
+  assert.equal(typeof app.get('WelcomeScreen').onGuest, 'function')
   assert.equal(app.back(), false)
+  app.get('WelcomeScreen').onGuest()
+  assert.equal(app.get('BottomNavigation').selected, 'home')
+  assert.equal(app.count('AuthScreen'), 0)
 })
 
 test('een herstelde sessie wacht op de plannen en opent Thuis zonder eerst Welkom te tonen', async () => {
@@ -258,7 +261,7 @@ test('plannen op Thuis openen met bestaande gegevens en worden bijgewerkt', asyn
   assert.equal(updated.createdAt, saved.createdAt)
 })
 
-test('welkom biedt alleen registreren en inloggen aan', () => {
+test('welkom biedt registreren, inloggen en doorgaan zonder inloggen aan', () => {
   const calls = []
   const react = {
     createElement: (type, props, ...children) => ({ type, props: { ...props, children: children.flat() } }),
@@ -278,14 +281,15 @@ test('welkom biedt alleen registreren en inloggen aan', () => {
     if (!(name in modules)) throw Error(`Unexpected dependency: ${name}`)
     return modules[name]
   }, module, module.exports)
-  const tree = module.exports.WelcomeScreen({ theme: {}, onRegister: () => calls.push('register'), onLogin: () => calls.push('login') })
+  const tree = module.exports.WelcomeScreen({ theme: {}, onRegister: () => calls.push('register'), onLogin: () => calls.push('login'), onGuest: () => calls.push('guest') })
   const nodes = node => !node || typeof node !== 'object' ? [] : Array.isArray(node) ? node.flatMap(nodes) : [node, ...nodes(node.props.children)]
   const all = nodes(tree)
-  assert.equal(all.some(node => node.type === 'Text' && node.props.children.includes('Doorgaan zonder inloggen')), false)
-  assert.equal(all.filter(node => node.type === 'Pressable').length, 1)
+  assert.equal(all.some(node => node.type === 'Text' && node.props.children.includes('Doorgaan zonder inloggen')), true)
+  assert.equal(all.filter(node => node.type === 'Pressable').length, 2)
   all.find(node => node.type === 'PrimaryButton').props.onPress()
   all.find(node => node.type === 'Pressable' && node.props.onHoverIn).props.onPress()
-  assert.deepEqual(calls, ['register', 'login'])
+  all.find(node => node.type === 'Pressable' && node.props.accessibilityHint === 'Open het hoofdscherm zonder account').props.onPress()
+  assert.deepEqual(calls, ['register', 'login', 'guest'])
 })
 
 test('profielvervolgschermen behouden de navigatie en het actieve profielicoon', async () => {
