@@ -28,7 +28,7 @@ Pas `App.tsx` aan om het startscherm te wijzigen. Controleer de TypeScript-code 
 
 Een actueel overzicht van de aanwezige functionaliteiten staat in [FEATURES.md](./FEATURES.md).
 
-Het welkomstscherm biedt ‘Begin’ voor registratie en ‘Ik heb al een account’ voor inloggen. De knop ‘Doorgaan zonder inloggen’ is verwijderd. Tijdens het opstarten blijft een splashscreen met het RFM-logo zichtbaar tot sessieherstel en, bij een geldige sessie, het laden van de plannen klaar zijn. Een eventuele e-mailbevestigingslink wordt eerst verwerkt. Daarna opent Welkom of direct Thuis. Er is geen vaste wachttijd. De Android-terugknop op Thuis brengt je terug naar het welkomstscherm.
+Het welkomstscherm biedt ‘Begin’ voor registratie en ‘Ik heb al een account’ voor inloggen. De knop ‘Doorgaan zonder inloggen’ is verwijderd. Tijdens het opstarten blijft een splashscreen met het RFM-logo zichtbaar tot sessieherstel en, bij een geldige sessie, het laden van de plannen klaar zijn. Een eventuele e-mailbevestigingslink wordt eerst verwerkt. Daarna opent Welkom of direct Plannen. Er is geen vaste wachttijd. De Android-terugknop op Plannen brengt je terug naar het welkomstscherm.
 
 Voor eigen Android- en iOS-builds is hetzelfde logo op een witte achtergrond ingesteld via `expo-splash-screen`. Wijzigingen aan dit native opstartscherm vereisen een nieuwe app-build. Expo Go toont bij het native opstarten zijn eigen weergave; het splashscreen tijdens sessieherstel werkt wel binnen de app. De native weergave is nog niet op een telefoon geverifieerd.
 
@@ -44,11 +44,21 @@ Voer voor de profielbasis de SQL-migratie uit via de Supabase SQL Editor: [001_p
 
 ## Schermen bekijken
 
-Log in via **Ik heb al een account** op het welkomstscherm, of maak een account via **Begin**. Hiervoor moet de backend bereikbaar zijn. Een bestaande geldige sessie opent Thuis automatisch. De onderste navigatie verbindt Thuis, Routine, Notificaties en Profiel. De plusknop bij **Mijn plannen** opent het planformulier. Via **Profiel** zijn de introvragen, instellingen, gegevens aanpassen, Over RFM en feedback bereikbaar. Kies **Nacht** in de instellingen voor de donkere weergave, of laat de app de apparaatinstelling volgen.
+Log in via **Ik heb al een account** op het welkomstscherm, of maak een account via **Begin**. Hiervoor moet de backend bereikbaar zijn. Een bestaande geldige sessie opent Plannen automatisch. De onderste navigatie verbindt **Plannen** (voorheen Thuis), Routine, Notificaties en Profiel. De plusknop bij **Mijn plannen** opent het planformulier. Via **Profiel** zijn de introvragen, instellingen, gegevens aanpassen, Over RFM en feedback bereikbaar. Kies **Nacht** in de instellingen voor de donkere weergave, of laat de app de apparaatinstelling volgen.
 
-Plannen op Thuis en Routine kunnen worden geopend om ze te bewerken. Voor ingelogde gebruikers worden plannen geladen, aangemaakt, gewijzigd en verwijderd via de Plans-controller; voor gasten blijven ze tijdelijk lokaal beschikbaar. Het formulier wordt gevuld met de bestaande gegevens. De Routine-intro gebruikt de onderste navigatie en heeft geen aparte terugpijl.
+Op Plannen en in Routine kun je plannen openen om ze te bewerken. Voor ingelogde gebruikers worden plannen geladen, aangemaakt, gewijzigd en verwijderd via de Plans-controller; voor gasten blijven ze tijdelijk lokaal beschikbaar. Het formulier wordt gevuld met de bestaande gegevens. De Routine-intro gebruikt de onderste navigatie en heeft geen aparte terugpijl.
 
 De schermen zijn uitgewerkt als React Native-componenten op basis van de ontwerpen in [src/assets](./src/assets). Profielwijzigingen, antwoorden en voorkeuren blijven alleen tijdens de huidige app-sessie bewaard. Registratie, inloggen, sessieherstel, uitloggen en e-mailbevestiging gebruiken de Auth-controller; appblokkering, NFC, systeemherinneringen en feedback versturen zijn nog niet gekoppeld.
+
+## Uitleg van de app
+
+Na de eerste succesvolle accountlogin op dit apparaat begint de korte uitleg automatisch, zonder uitnodiging op Plannen. De eerste dia verwelkomt je bij RestForMore en kondigt de uitleg aan; het echte Plannen-scherm blijft verduisterd zichtbaar op de achtergrond, net als bij de tweede dia. ‘Laten we beginnen’ opent daarna vier stappen langs **Plannen, Routine, Notificaties en Profiel**. De echte schermen zijn zichtbaar, met een uitgelichte menuknop en een korte uitlegkaart. Gebruik ‘Vorige’, ‘Volgende’ of ‘Overslaan’; ‘Aan de slag’ op de laatste dia brengt je naar Plannen. De onboarding gebruikt weer de eenvoudige afgeronde kaarten met een aanwijzer boven de menuknop. De voortgang met vijf zonpunten op een horizon is behouden; de kaarten volgen de dag- en nachtkleuren van de app.
+
+De derde dia heet **Start jouw routine** en beschrijft dat je begint met een korte vragenlijst over jouw gewoontes en rust. Een persoonlijk 14-daags plan op basis van de antwoorden wordt als toekomstige functie genoemd: de automatische verwerking is nog niet geïmplementeerd. De vierde dia heet **Blijf op de hoogte.** In de appteksten en de herstartknop wordt ‘uitleg’ gebruikt in plaats van ‘onboarding’.
+
+De actieve stap in de voortgangsbalk is een groter bolletje zonder ring eromheen. Onderaan wordt het bijbehorende menu-icoon uitgelicht met een ronde uitsparing zonder gele rand. De uitsparing volgt de gemeten positie van het icoon.
+
+De app bewaart de voortgang lokaal en afzonderlijk per account via SecureStore, met de gebruikers-ID of anders het genormaliseerde e-mailadres. Een begonnen rondleiding wordt hervat; een afgeronde of overgeslagen uitleg start niet opnieuw bij de volgende login. Er is nog geen synchronisatie tussen apparaten of met de backend. Open **Profiel → Instellingen → Wegwijs in RFM → Uitleg opnieuw starten** voor de volledige uitleg vanaf de introductie. Gasten krijgen geen automatische uitleg, maar kunnen deze knop wel gebruiken; dat wijzigt geen accountstatus. Dit staat los van de introvragen en maakt geen plannen aan. Het oorspronkelijke interactiepatroon is geïnspireerd op de [PAVE-onboarding](https://github.com/iqrafarah/PAVE/blob/dev/docs/onboarding.md); de vormgeving sluit aan op RFM. De weergave en schermlezerbediening moeten nog op een telefoon worden nagekeken.
 
 ## Vragen uit de backend
 
@@ -99,4 +109,4 @@ npm run typecheck
 npm test
 ```
 
-De tests controleren opstarten en sessieherstel, navigatie na aanmelden, de aanmeldvalidatie en meldingen, toetsenbordscrollen, planinvoer en de toewijzing van plannen aan routinedagen, inclusief plannen die over middernacht lopen.
+De tests controleren opstarten en sessieherstel, navigatie na aanmelden, de aanmeldvalidatie en meldingen, toetsenbordscrollen, planinvoer en de toewijzing van plannen aan routinedagen, inclusief plannen die over middernacht lopen. Voor de rondleiding worden ook automatisch starten na de eerste login, gescheiden accountstatus, de introductie en vier schermstappen, overslaan, afronden, hervatten, opnieuw starten via de instellingenknop, opslagfouten en de plaatsing bij verschillende schermformaten gecontroleerd.

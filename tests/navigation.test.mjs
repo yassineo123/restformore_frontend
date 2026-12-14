@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { runInThisContext } from 'node:vm'
 import ts from 'typescript'
 import { tabOrder } from '../src/shared/models/app.ts'
+import { appTourSteps, getAppTourAccount } from '../src/features/onboarding/models/appTour.ts'
 
 const source = ts.transpileModule(readFileSync(new URL('../App.tsx', import.meta.url), 'utf8'), {
   compilerOptions: { jsx: ts.JsxEmit.React, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, esModuleInterop: true },
@@ -14,8 +15,11 @@ function createApp(options = {}) {
   const state = []
   const effects = new Map()
   const nativeSplash = { prevented: 0, hidden: 0 }
+  const savedTour = []
+  const tourReads = []
+  const tourStore = options.tourStore ?? new Map()
   let savedPlans = [], planSequence = 0
-  let hook = 0, backHandler
+  let hook = 0, backHandler, urlHandler
   const react = {
     createElement: (type, props, ...children) => ({ type, props: { ...props, children: children.flat() } }),
     useState(initial) {
@@ -24,6 +28,10 @@ function createApp(options = {}) {
       return [state[index], value => { state[index] = typeof value === 'function' ? value(state[index]) : value }]
     },
     useCallback: callback => callback,
+    useRef(initial) {
+      const index = hook++
+      return state[index] ??= { current: initial }
+    },
     useEffect(effect, dependencies) {
       const index = hook++, previous = effects.get(index)
       if (!previous || dependencies.some((value, i) => value !== previous.dependencies[i])) {
@@ -39,7 +47,7 @@ function createApp(options = {}) {
     react,
     'react-native': { View: 'View', StatusBar: 'StatusBar', useColorScheme: () => 'light', Keyboard: { dismiss() {} },
       BackHandler: { addEventListener(event, callback) { backHandler = callback; return { remove() { backHandler = undefined } } } },
-      Linking: { getInitialURL: options.getInitialURL ?? (async () => null), addEventListener() { return { remove() {} } } },
+      Linking: { getInitialURL: options.getInitialURL ?? (async () => null), addEventListener(event, callback) { urlHandler = callback; return { remove() {} } } },
     },
     'expo-splash-screen': {
       preventAutoHideAsync: async () => { nativeSplash.prevented++ },
@@ -53,9 +61,22 @@ function createApp(options = {}) {
     './src/shared/theme/useAppTheme': { useAppTheme: () => theme },
     './src/shared/models/app': { tabOrder },
     './src/shared/services/deviceApps': { deviceApps: null },
+    './src/features/onboarding/models/appTour': { appTourSteps, getAppTourAccount },
+    './src/features/onboarding/services/appTour': {
+      readAppTourProgress: async account => {
+        tourReads.push(account)
+        if (options.readTour) return options.readTour(account)
+        return tourStore.has(account) ? tourStore.get(account) : options.tourProgress === undefined ? { version: 2, status: 'completed', step: 4 } : options.tourProgress
+      },
+      saveAppTourProgress: async (account, progress) => {
+        savedTour.push({ account, ...progress })
+        if (options.saveTour) await options.saveTour(account, progress)
+        tourStore.set(account, progress)
+      },
+    },
     './src/features/auth/services/auth': {
       getCurrentSession: options.getCurrentSession ?? (async () => null),
-      authenticate: async () => ({ ok: true, authenticated: true, session: { user: { email: 'test@example.com' } } }),
+      authenticate: options.authenticate ?? (async credentials => ({ ok: true, authenticated: true, session: { user: { email: credentials.email } } })),
       exchangeAuthCode: options.exchangeAuthCode ?? (async () => false),
       signOut: async () => {},
     },
@@ -100,18 +121,19 @@ function createApp(options = {}) {
     render()
   }
   return {
-    get, settle, nativeSplash,
+    get, settle, nativeSplash, savedTour, tourReads, tourStore,
     count: type => nodes(render()).filter(node => node.type === type).length,
-    enter: async () => {
+    enter: async (email = 'test@example.com') => {
       await settle()
       get('WelcomeScreen').onLogin()
-      await get('AuthScreen').onAuthenticate({ mode: 'login', email: 'test@example.com', password: 'wachtwoord' })
+      await get('AuthScreen').onAuthenticate({ mode: 'login', email, password: 'wachtwoord' })
       await settle()
     },
     layout: () => nodes(render()).find(node => node.props.onLayout)?.props.onLayout(),
     tab: tab => get('BottomNavigation').onSelect(tab),
     page: tab => get('TabPager').pages[tab].props,
     back: () => { render(); return backHandler() },
+    openLink: url => urlHandler({ url }),
   }
 }
 
@@ -349,4 +371,194 @@ test('nieuwe plannen bewaren de herkomst en opgeslagen gegevens bij wisselen via
   assert.equal(app.page('notifications').enabled, false)
   app.tab('home')
   assert.equal(app.page('home').plans[0].name, 'Avondrust')
+})
+
+test('gasten krijgen geen automatische uitleg; de eerste accountlogin opent direct de introductie', async () => {
+  const app = createApp({ tourProgress: null })
+  await app.settle()
+  assert.deepEqual(app.tourReads, [])
+  app.get('WelcomeScreen').onGuest()
+  await app.settle()
+  assert.equal(app.count('AppTourOverlay'), 0)
+  assert.deepEqual(app.tourReads, [])
+  app.back()
+  await app.enter()
+  assert.equal(app.count('AppTourPrompt'), 0)
+  assert.equal(app.get('AppTourOverlay').step, 0)
+  assert.equal(app.get('TabPager').selected, 'home')
+  assert.equal(app.savedTour.at(-1).account, 'email:test@example.com')
+  assert.equal(app.savedTour.at(-1).status, 'inProgress')
+})
+
+test('de introductie en vier schermstappen openen de echte tabs; afronden keert terug naar Thuis', async () => {
+  const app = createApp({ tourProgress: null })
+  await app.enter()
+  const expectedTabs = ['home', ...tabOrder]
+  for (let step = 0; step < 5; step++) {
+    assert.equal(app.get('AppTourOverlay').step, step)
+    assert.equal(app.get('BottomNavigation').selected, expectedTabs[step])
+    assert.equal(app.get('TabPager').selected, expectedTabs[step])
+    if (step === 0) assert.equal(app.get('AppTourOverlay').target, undefined)
+    assert.equal(app.get('TabPager').motionEnabled, false)
+    app.get('AppTourOverlay').onNext()
+  }
+  assert.equal(app.count('AppTourOverlay'), 0)
+  assert.equal(app.get('TabPager').selected, 'home')
+  assert.equal(app.savedTour.at(-1).status, 'completed')
+  assert.equal(app.savedTour.at(-1).step, 4)
+  assert.deepEqual(app.page('home').plans, [])
+  assert.equal(app.get('TabPager').pages.routine.type, 'IntroScreen')
+})
+
+test('Vorige, Overslaan en de Android-terugknop bewaren de bijbehorende voortgang', async () => {
+  const app = createApp({ tourProgress: null })
+  await app.enter()
+  app.get('AppTourOverlay').onNext()
+  app.get('AppTourOverlay').onNext()
+  app.get('AppTourOverlay').onPrevious()
+  assert.equal(app.get('AppTourOverlay').step, 1)
+  assert.equal(app.savedTour.at(-1).step, 1)
+  app.back()
+  assert.equal(app.get('AppTourOverlay').step, 0)
+  app.back()
+  assert.equal(app.count('AppTourOverlay'), 0)
+  assert.equal(app.get('TabPager').selected, 'home')
+  assert.equal(app.savedTour.at(-1).status, 'skipped')
+  app.tab('profile')
+  app.page('profile').onSignOut()
+  await app.settle()
+  await app.enter()
+  assert.equal(app.count('AppTourOverlay'), 0)
+})
+
+test('een onafgeronde tour hervat na sessieherstel op het bewaarde tabblad', async () => {
+  const app = createApp({
+    tourProgress: { version: 2, status: 'inProgress', step: 3 },
+    getCurrentSession: async () => ({ user: { email: 'test@example.com' } }),
+  })
+  await app.settle()
+  assert.equal(app.count('AppTourPrompt'), 0)
+  assert.equal(app.get('AppTourOverlay').step, 3)
+  assert.equal(app.get('BottomNavigation').selected, 'notifications')
+  assert.equal(app.get('TabPager').selected, 'notifications')
+  app.get('AppTourOverlay').onSkip()
+  assert.equal(app.savedTour.at(-1).status, 'skipped')
+  assert.equal(app.get('TabPager').selected, 'home')
+})
+
+test('afgeronde of overgeslagen uitleg start alleen via Instellingen opnieuw, inclusief introductie', async () => {
+  for (const status of ['skipped', 'completed']) {
+    const app = createApp({ tourProgress: { version: 2, status, step: 4 } })
+    await app.enter()
+    assert.equal(app.count('AppTourPrompt'), 0)
+    assert.equal(app.count('AppTourOverlay'), 0)
+    app.tab('profile')
+    app.page('profile').onNavigate('settings')
+    app.get('SettingsScreen').onStartTour()
+    assert.equal(app.get('AppTourOverlay').step, 0)
+    assert.equal(app.get('TabPager').selected, 'home')
+    for (let step = 0; step < 5; step++) {
+      assert.equal(app.get('AppTourOverlay').step, step)
+      app.get('AppTourOverlay').onNext()
+    }
+    assert.equal(app.savedTour.at(-1).status, 'completed')
+    app.tab('profile'); app.tab('home')
+    assert.equal(app.count('AppTourPrompt'), 0)
+  }
+})
+
+test('de app toont tijdens het lezen van accountvoortgang geen homescreen of uitnodiging', async () => {
+  let finishRead
+  const app = createApp({ readTour: () => new Promise(resolve => { finishRead = resolve }) })
+  await app.enter()
+  assert.equal(app.count('SplashScreen'), 1)
+  assert.equal(app.count('TabPager'), 0)
+  assert.equal(app.count('AppTourPrompt'), 0)
+  finishRead(null)
+  await app.settle()
+  assert.equal(app.count('SplashScreen'), 0)
+  assert.equal(app.get('AppTourOverlay').step, 0)
+})
+
+test('twee accounts op hetzelfde apparaat houden hun eigen onboardingstatus', async () => {
+  const app = createApp({ tourProgress: null })
+  await app.enter('eerste@example.com')
+  for (let step = 0; step < 5; step++) app.get('AppTourOverlay').onNext()
+  app.tab('profile'); app.page('profile').onSignOut()
+  await app.settle()
+  await app.enter('tweede@example.com')
+  assert.equal(app.get('AppTourOverlay').step, 0)
+  app.get('AppTourOverlay').onNext()
+  app.get('AppTourOverlay').onSkip()
+  app.tab('profile'); app.page('profile').onSignOut()
+  await app.settle()
+  await app.enter('EERSTE@example.com')
+  assert.equal(app.count('AppTourOverlay'), 0)
+  assert.equal(app.tourStore.get('email:eerste@example.com').status, 'completed')
+  assert.equal(app.tourStore.get('email:tweede@example.com').status, 'skipped')
+})
+
+test('een late opslagreactie van een vorig account kan de nieuwe accounttour niet vervangen', async () => {
+  let finishRead, sessionNumber = 0
+  const app = createApp({
+    getCurrentSession: async () => ({ user: { id: ++sessionNumber === 1 ? 'A' : 'B', email: 'test@example.com' } }),
+    exchangeAuthCode: async () => true,
+    readTour: account => account === 'id:A' ? new Promise(resolve => { finishRead = resolve }) : Promise.resolve(null),
+  })
+  await app.settle()
+  assert.equal(app.count('SplashScreen'), 1)
+  app.openLink('restformore://auth/callback?code=ander-account')
+  await app.settle()
+  assert.equal(app.get('AppTourOverlay').step, 0)
+  app.get('AppTourOverlay').onNext()
+  finishRead({ version: 2, status: 'completed', step: 4 })
+  await app.settle()
+  assert.equal(app.get('AppTourOverlay').step, 1)
+  assert.equal(app.savedTour.at(-1).account, 'id:B')
+})
+
+test('een gast kan de volledige uitleg handmatig starten zonder de status van accounts te wijzigen', async () => {
+  const app = createApp({ tourProgress: null })
+  await app.settle()
+  app.get('WelcomeScreen').onGuest()
+  app.tab('profile'); app.page('profile').onNavigate('settings')
+  app.get('SettingsScreen').onStartTour()
+  assert.equal(app.get('AppTourOverlay').step, 0)
+  app.get('AppTourOverlay').onSkip()
+  assert.deepEqual(app.savedTour, [])
+  app.back()
+  await app.enter()
+  assert.equal(app.get('AppTourOverlay').step, 0)
+})
+
+test('een mislukte login of registratie met e-mailbevestiging start nog geen onboarding', async () => {
+  for (const result of [{ ok: false }, { ok: true, confirmationRequired: true }]) {
+    const app = createApp({ tourProgress: null, authenticate: async () => result })
+    await app.enter()
+    assert.equal(app.count('AppTourOverlay'), 0)
+    assert.deepEqual(app.tourReads, [])
+    assert.deepEqual(app.savedTour, [])
+  }
+})
+
+test('een opslagfout blokkeert de app of rondleiding niet en toont de beperking', async () => {
+  const app = createApp({ tourProgress: null, saveTour: async () => { throw new Error('opslag onbereikbaar') } })
+  await app.enter()
+  await app.settle()
+  assert.equal(app.get('AppTourOverlay').sessionOnly, true)
+  app.get('AppTourOverlay').onNext()
+  assert.equal(app.get('TabPager').selected, 'home')
+  app.get('AppTourOverlay').onSkip()
+  assert.equal(app.count('AppTourOverlay'), 0)
+  assert.equal(app.get('TabPager').selected, 'home')
+})
+
+test('een leesfout start de introductie en laat de gebruiker de uitleg afronden', async () => {
+  const app = createApp({ readTour: async () => { throw new Error('opslag onbereikbaar') } })
+  await app.enter()
+  assert.equal(app.get('AppTourOverlay').step, 0)
+  assert.equal(app.get('AppTourOverlay').sessionOnly, true)
+  for (let step = 0; step < 5; step++) app.get('AppTourOverlay').onNext()
+  assert.equal(app.count('AppTourOverlay'), 0)
+  assert.equal(app.get('TabPager').selected, 'home')
 })
