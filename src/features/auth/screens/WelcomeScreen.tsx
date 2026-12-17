@@ -16,4 +16,20 @@ export function WelcomeScreen({ theme, onRegister, onLogin, onGuest }: { theme: 
     </View>
   </ScrollView></View>
 }
-const styles = StyleSheet.create({ root: { flex: 1 }, art: { width: '100%', alignItems: 'center', overflow: 'hidden' }, logo: { alignItems: 'center' }, moon: { color: '#FFC12E', fontSize: 31, lineHeight: 35 }, logoText: { fontSize: 29, fontWeight: '800', lineHeight: 32 }, logoCaption: { fontSize: 5, fontWeight: '700', letterSpacing: 0.6 }, content: { flexGrow: 1, width: '100%', maxWidth: 620, alignSelf: 'center', minHeight: 225, paddingHorizontal: 30, paddingTop: 18 }, title: { fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif', fontStyle: 'italic', fontSize: 35 }, copy: { fontSize: 14, color: '#FFF8F1', lineHeight: 20, marginTop: 8 }, spacer: { flexGrow: 1, minHeight: 30 }, login: { paddingVertical: 16, paddingHorizontal: 12, alignSelf: 'center', alignItems: 'center' }, loginText: { color: '#FFF8F1', fontSize: 14 }, loginTextActive: { color: '#F7D394' }, guest: { minHeight: 44, paddingVertical: 12, paddingHorizontal: 18, borderWidth: 1, borderColor: '#C69F7D', borderRadius: 24, alignItems: 'center', justifyContent: 'center' }, guestText: { color: '#FFF8F1', fontSize: 14, fontWeight: '600', textAlign: 'center' } })
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  art: { width: '100%', alignItems: 'center', overflow: 'hidden' },
+  logo: { alignItems: 'center' },
+  moon: { color: '#FFC12E', fontSize: 31, lineHeight: 35 },
+  logoText: { fontSize: 29, fontWeight: '800', lineHeight: 32 },
+  logoCaption: { fontSize: 5, fontWeight: '700', letterSpacing: 0.6 },
+  content: { flexGrow: 1, width: '100%', maxWidth: 620, alignSelf: 'center', minHeight: 225, paddingHorizontal: 30, paddingTop: 18 },
+  title: { fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif', fontStyle: 'italic', fontSize: 35 },
+  copy: { fontSize: 14, color: '#FFF8F1', lineHeight: 20, marginTop: 8 },
+  spacer: { flexGrow: 1, minHeight: 30 },
+  login: { paddingVertical: 16, paddingHorizontal: 12, alignSelf: 'center', alignItems: 'center' },
+  loginText: { color: '#FFF8F1', fontSize: 14 },
+  loginTextActive: { color: '#F7D394' },
+  guest: { minHeight: 44, paddingVertical: 12, paddingHorizontal: 18, borderWidth: 1, borderColor: '#C69F7D', borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  guestText: { color: '#FFF8F1', fontSize: 14, fontWeight: '600', textAlign: 'center' },
+})

@@ -1,8 +1,8 @@
-import React, { createContext, useContext, type PropsWithChildren } from 'react'
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Switch, Text, TextInput, View, type TextInputProps, type StyleProp, type ViewStyle } from 'react-native'
+import React, { createContext, useContext, useEffect, useState, type PropsWithChildren } from 'react'
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Switch, Text, TextInput, View, type LayoutRectangle, type TextInputProps, type StyleProp, type ViewStyle } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Bell, CalendarDays, ChevronLeft, ChevronRight, House, UserRound, type LucideIcon } from 'lucide-react-native'
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
+import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg'
 import type { AppTheme } from '../theme/appTheme'
 import { tabOrder, type Tab } from '../models/app'
 import { AmbientParticles } from './AmbientParticles'
@@ -62,24 +62,44 @@ export function Header({ theme, title, titleMarginTop = 0, eyebrow, onBack, chil
 }
 
 const tabItems: Record<Tab, { label: string; icon: LucideIcon }> = {
-  home: { label: 'Thuis', icon: House },
+  home: { label: 'Plannen', icon: House },
   routine: { label: 'Routine', icon: CalendarDays },
   notifications: { label: 'Notificaties', icon: Bell },
   profile: { label: 'Profiel', icon: UserRound },
 }
 
-export function BottomNavigation({ theme, selected, onSelect, notificationCount = 0 }: { theme: AppTheme; selected: Tab; onSelect: (tab: Tab) => void; notificationCount?: number }) {
+const sameFrame = (first: LayoutRectangle | null | undefined, second: LayoutRectangle) => first?.x === second.x && first?.y === second.y && first?.width === second.width && first?.height === second.height
+
+export function BottomNavigation({ theme, selected, onSelect, notificationCount = 0, onTabLayout }: { theme: AppTheme; selected: Tab; onSelect: (tab: Tab) => void; notificationCount?: number; onTabLayout?: (targets: Partial<Record<Tab, LayoutRectangle>>) => void }) {
   const insets = useSafeAreaInsets()
-  return <View style={{ backgroundColor: theme.surface, borderTopWidth: 1, borderTopColor: theme.divider, paddingBottom: Math.max(insets.bottom, 8), paddingLeft: insets.left, paddingRight: insets.right }}><View style={styles.nav}>
+  const [barFrame, setBarFrame] = useState<LayoutRectangle | null>(null)
+  const [rowFrame, setRowFrame] = useState<LayoutRectangle | null>(null)
+  const [tabFrames, setTabFrames] = useState<Partial<Record<Tab, LayoutRectangle>>>({})
+  const [iconFrames, setIconFrames] = useState<Partial<Record<Tab, LayoutRectangle>>>({})
+  useEffect(() => {
+    if (!onTabLayout || !barFrame || !rowFrame || tabOrder.some(tab => !tabFrames[tab] || !iconFrames[tab])) return
+    const targets: Partial<Record<Tab, LayoutRectangle>> = {}
+    for (const tab of tabOrder) {
+      const frame = tabFrames[tab]!
+      const icon = iconFrames[tab]!
+      targets[tab] = { x: barFrame.x + rowFrame.x + frame.x + icon.x, y: barFrame.y + rowFrame.y + frame.y + icon.y, width: icon.width, height: icon.height }
+    }
+    onTabLayout(targets)
+  }, [barFrame, rowFrame, tabFrames, iconFrames, onTabLayout])
+  return <View onLayout={({ nativeEvent: { layout } }) => setBarFrame(previous => sameFrame(previous, layout) ? previous : layout)} style={{ backgroundColor: theme.surface, borderTopWidth: 1, borderTopColor: theme.divider, paddingBottom: Math.max(insets.bottom, 8), paddingLeft: insets.left, paddingRight: insets.right }}><View onLayout={({ nativeEvent: { layout } }) => setRowFrame(previous => sameFrame(previous, layout) ? previous : layout)} style={styles.nav}>
     {tabOrder.map(tab => {
       const { label, icon: Icon } = tabItems[tab]
       const isSelected = selected === tab
       const hasUnreadNotifications = tab === 'notifications' && notificationCount > 0
       const isFilled = isSelected && tab !== 'routine'
       const strokeWidth = isSelected ? 2.8 : 1.8
-      return <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected: isSelected }} accessibilityLabel={hasUnreadNotifications ? label + ', ' + notificationCount + ' ongelezen' : label} onPress={() => onSelect(tab)} style={styles.tab}><View style={styles.navIcon}>
-        <Icon color={theme.ink} size={30} strokeWidth={strokeWidth} fill={isFilled ? theme.ink : 'none'}/>
-        {isSelected && tab === 'home' && <View pointerEvents="none" style={[styles.homeDoor, { backgroundColor: theme.surface }]}/>}
+      // Gesloten vlakken voorkomen uitstekende lijneinden bij de ingevulde iconen.
+      return <Pressable key={tab} onLayout={({ nativeEvent: { layout } }) => setTabFrames(previous => sameFrame(previous[tab], layout) ? previous : { ...previous, [tab]: layout })} accessibilityRole="tab" accessibilityState={{ selected: isSelected }} accessibilityLabel={hasUnreadNotifications ? label + ', ' + notificationCount + ' ongelezen' : label} onPress={() => onSelect(tab)} style={styles.tab}><View onLayout={({ nativeEvent: { layout } }) => setIconFrames(previous => sameFrame(previous[tab], layout) ? previous : { ...previous, [tab]: layout })} style={styles.navIcon}>
+        {isFilled ? <Svg width={30} height={30} viewBox="0 0 24 24" fill={theme.ink} stroke="none" accessible={false} accessibilityElementsHidden>
+          {tab === 'home' && <Path d="M2 10a2 2 0 0 1 .7-1.5l8-7a2 2 0 0 1 2.6 0l8 7A2 2 0 0 1 22 10v10a2 2 0 0 1-2 2h-5v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8H4a2 2 0 0 1-2-2Z"/>}
+          {tab === 'notifications' && <><Path d="M12 2a7 7 0 0 1 7 7c0 3.8 1.2 5.2 2.7 6.8A1.3 1.3 0 0 1 20.75 18H3.25a1.3 1.3 0 0 1-.95-2.2C3.8 14.2 5 12.8 5 9a7 7 0 0 1 7-7Z"/><Path d="M9.5 20h5a2.5 2.5 0 0 1-5 0Z"/></>}
+          {tab === 'profile' && <><Circle cx={12} cy={8} r={5}/><Path d="M3 21a9 9 0 0 1 18 0v1H3Z"/></>}
+        </Svg> : <Icon color={theme.ink} size={30} strokeWidth={strokeWidth} fill="none"/>}
         {hasUnreadNotifications && <View accessibilityElementsHidden style={[styles.notificationBadge, { backgroundColor: theme.error, borderColor: theme.surface }]}><Text style={{ color: theme.primaryText, fontSize: 10, fontWeight: '800', lineHeight: 13 }}>{notificationCount > 99 ? '99+' : notificationCount}</Text></View>}
       </View><Text style={{ color: theme.ink, fontSize: 11, textAlign: 'center', fontWeight: isSelected ? '700' : '400' }}>{label}</Text></Pressable>
     })}
@@ -122,6 +142,6 @@ export function Notice({ theme, children }: PropsWithChildren<{ theme: AppTheme 
 const styles = StyleSheet.create({
   tabSheet: { marginHorizontal: 10 },
   sheet: { flexGrow: 1, marginTop: -24, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 28 }, content: { width: '100%', maxWidth: 560, alignSelf: 'center', flexGrow: 1 }, headerContent: { width: '100%', maxWidth: 616, alignSelf: 'center', position: 'relative' }, back: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginBottom: 18 }, backTopRight: { position: 'absolute', top: 0, right: 12, marginBottom: 0 },
-  nav: { flexDirection: 'row', width: '100%', maxWidth: 604, alignSelf: 'center' }, tab: { flex: 1, minHeight: 72, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 }, navIcon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginBottom: 3, position: 'relative' }, homeDoor: { position: 'absolute', left: 19.5, bottom: 8, width: 5, height: 10 }, notificationBadge: { position: 'absolute', top: -1, right: 1, minWidth: 19, height: 19, paddingHorizontal: 3, borderRadius: 10, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  nav: { flexDirection: 'row', width: '100%', maxWidth: 604, alignSelf: 'center' }, tab: { flex: 1, minHeight: 72, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 }, navIcon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginBottom: 3, position: 'relative' }, notificationBadge: { position: 'absolute', top: -1, right: 1, minWidth: 19, height: 19, paddingHorizontal: 3, borderRadius: 10, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   button: { minHeight: 56, borderRadius: 32, borderWidth: 1.5, paddingVertical: 14, paddingHorizontal: 24, alignItems: 'center', justifyContent: 'center' }, card: { borderWidth: 1, borderRadius: 26, paddingHorizontal: 18 }, menu: { minHeight: 60, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }, menuIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' }, field: { borderWidth: 1, borderRadius: 21, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20 }, input: { flex: 1, minWidth: 0, minHeight: 56, paddingVertical: 16, fontSize: 15, lineHeight: 22 }, toggle: { minHeight: 64, paddingVertical: 12, flexDirection: 'row', gap: 12, alignItems: 'center' }, chip: { minHeight: 44, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 24, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
 })
